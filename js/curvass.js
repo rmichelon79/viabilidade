@@ -38,3 +38,20 @@ function resample(curve, n) {
   const sum = result.reduce((a, b) => a + b, 0)
   return result.map(v => v / sum)
 }
+
+// Curva de desembolso por tipo: 's' (empírica padrão), 'linear',
+// 'adiantada' (pico no começo) e 'atrasada' (pico no fim) via densidade Beta.
+function betaCurve(a, b, n) {
+  const f = new Array(n)
+  for (let i = 0; i < n; i++) { const x = (i + 0.5) / n; f[i] = Math.pow(x, a - 1) * Math.pow(1 - x, b - 1) }
+  const s = f.reduce((p, q) => p + q, 0) || 1
+  return f.map(v => v / s)
+}
+
+export function curvaDesembolso(tipo, n) {
+  n = Math.max(1, n | 0)
+  if (tipo === 'linear')    return new Array(n).fill(1 / n)
+  if (tipo === 'adiantada') return betaCurve(2, 3.4, n)
+  if (tipo === 'atrasada')  return betaCurve(3.4, 2, n)
+  return getCurve(n) // 's' — curva empírica padrão de obra
+}

@@ -155,6 +155,14 @@ export function render(container) {
     <div class="field-row"><label class="fl">Meses de desenvolvimento</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="mesesDesenvolvimento"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Duração do lançamento</label><div class="fi-unit"><input class="fi w80" type="number" min="1" data-key="duracaoLancamento"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Prazo de obra</label><div class="fi-unit"><input class="fi w80" type="number" min="1" data-key="prazoObra"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Início da obra</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="obraInicioMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Curva de desembolso da obra</label>
+      <select class="fi" data-key="curvaObra" style="width:160px">
+        <option value="s">Curva S (padrão)</option>
+        <option value="linear">Linear</option>
+        <option value="adiantada">S adiantada</option>
+        <option value="atrasada">S atrasada</option>
+      </select></div>
   </div>
 
   <div class="card">
@@ -176,6 +184,31 @@ export function render(container) {
   <div class="card prem-card">
     <div class="card-title">CUSTOS DE INCORPORAÇÃO</div>
     ${costTable('incorp')}
+  </div>
+
+  <div class="card">
+    <div class="card-title">DISTRIBUIÇÃO DE DESEMBOLSOS</div>
+    <div class="fl-s" style="margin-bottom:6px">Projetos (Consultorias/Projetos + Alvarás)</div>
+    <div class="field-row"><label class="fl">Início</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="projInicioMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Fim</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="projFimMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Curva</label>
+      <select class="fi" data-key="curvaProj" style="width:160px">
+        <option value="linear">Linear</option>
+        <option value="s">Curva S</option>
+        <option value="adiantada">S adiantada</option>
+        <option value="atrasada">S atrasada</option>
+      </select></div>
+    <div class="divider"></div>
+    <div class="fl-s" style="margin-bottom:6px">Legalização (ITBI + Registros da incorporação)</div>
+    <div class="field-row"><label class="fl">Início</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="legalInicioMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Fim</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="legalFimMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Curva</label>
+      <select class="fi" data-key="curvaLegal" style="width:160px">
+        <option value="linear">Linear</option>
+        <option value="s">Curva S</option>
+        <option value="adiantada">S adiantada</option>
+        <option value="atrasada">S atrasada</option>
+      </select></div>
   </div>
 
   <div class="card prem-card">

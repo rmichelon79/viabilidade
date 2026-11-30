@@ -13,6 +13,10 @@ export const DEFAULT_PREMISSAS = {
   mesesDesenvolvimento: 6,
   prazoObra: 48,
   duracaoLancamento: 3,    // meses do período de lançamento (para distribuição de marketing)
+  obraInicioMes: 6,        // mês de início da obra (a entrega acompanha: início + prazoObra)
+  curvaObra: 's',          // desembolso da obra: 's' | 'linear' | 'adiantada' | 'atrasada'
+  projInicioMes: 0, projFimMes: 6, curvaProj: 'linear',       // distribuição dos projetos/alvarás
+  legalInicioMes: 0, legalFimMes: 6, curvaLegal: 'linear',    // distribuição de legalização (ITBI + registros)
   impostoRET: 5,         // % (UI input as %)
   inccMensal: 0.5,       // % a.m.
   permutaFinanceira: 17.0625, // % VGV

@@ -1,4 +1,15 @@
-import { getCurve } from './curvass.js'
+import { getCurve, curvaDesembolso } from './curvass.js'
+
+// Distribui um total em arr[ini..fim] segundo o tipo de curva (default linear).
+// ini/fim ausentes (não-finitos) caem nos defaults. Soma distribuída = total.
+function distribuir(arr, total, iniRaw, fimRaw, tipo, defIni, defFim) {
+  const ini = Number.isFinite(iniRaw) ? (iniRaw | 0) : defIni
+  let fim = Number.isFinite(fimRaw) ? (fimRaw | 0) : defFim
+  if (fim < ini) fim = ini
+  const n = fim - ini + 1
+  const c = curvaDesembolso(tipo || 'linear', n)
+  for (let k = 0; k < n; k++) { const m = ini + k; if (m >= 0 && m < arr.length) arr[m] += total * c[k] }
+}
 
 export function calcVGV(unidades) {
   return unidades.reduce((s, u) => s + (u.precoBase || 0) * (u.qtd || 1), 0)
@@ -38,7 +49,9 @@ function d(pctVal) { return pctVal / 100 }
 
 export function calcScenario(p, unidades, sc, nome) {
   const mesLanc = p.mesesDesenvolvimento | 0
-  const mesEntr = mesLanc + (p.prazoObra | 0)
+  // Início da obra: campo próprio (default = fim do desenvolvimento). A entrega acompanha o fim da obra.
+  const obraInicio = Number.isFinite(p.obraInicioMes) ? (p.obraInicioMes | 0) : mesLanc
+  const mesEntr = obraInicio + (p.prazoObra | 0)
   // Extend totalM to cover all absorption months (pessimista may sell post-delivery)
   const abs = sc.absorcao || []
   const lastAbsMonth = abs.reduce((max, v, i) => v > 0 ? i : max, 0)
@@ -110,7 +123,7 @@ export function calcScenario(p, unidades, sc, nome) {
   const cMarketing = z()  // C12 Marketing
   const cAdm       = z()  // C13 Gestão ADM
 
-  const curve = getCurve(p.prazoObra)
+  const curve = curvaDesembolso(p.curvaObra || 's', p.prazoObra)
   const custoDireto = (p.custoM2 || 0) * (p.areaEquivalente || 0)
   const custoIndir  = custoDireto * d(p.custoIndireto)
   const md = Math.max(1, mesLanc)
@@ -118,31 +131,31 @@ export function calcScenario(p, unidades, sc, nome) {
   // C01 Aquisição: month 0
   cTerreno[0] = vgvBruto * d(p.aquisicaoTerreno)
 
-  // C02 ITBI: month 0
-  cITBI[0] = vgvBruto * d(p.itbiRegistro)
+  // C02 ITBI + C06 Registros: distribuídos na janela de "legalização" (ver abaixo)
 
   // C03 IPTU: incide TODO mês desde o início do empreendimento até a entrega
   // (IPTU mensal = % a.a. / 12). Antes contava só os meses de desenvolvimento.
   const iptuMensal = vgvBruto * d(p.iptuAnual) / 12
   for (let t = 0; t <= mesEntr && t <= totalM; t++) cIPTU[t] = iptuMensal
 
-  // C04–C05 Projetos + Alvarás: spread over pre-launch
-  const devPreLanc = vgvBruto * (d(p.projetos) + d(p.alvaras))
-  for (let t = 0; t < md; t++) cProjAlv[t] = devPreLanc / md
+  // C04–C05 Projetos + Alvarás: janela própria (default: do mês 0 até o fim do desenvolvimento)
+  distribuir(cProjAlv, vgvBruto * (d(p.projetos) + d(p.alvaras)),
+             p.projInicioMes, p.projFimMes, p.curvaProj, 0, mesLanc)
 
-  // C06 Registros e incorporação: at launch month
-  cRegistros[mesLanc] = vgvBruto * d(p.registrosInc)
+  // C02 ITBI + C06 Registros: janela de "legalização" (default: do mês 0 até o fim do desenvolvimento)
+  distribuir(cITBI,      vgvBruto * d(p.itbiRegistro), p.legalInicioMes, p.legalFimMes, p.curvaLegal, 0, mesLanc)
+  distribuir(cRegistros, vgvBruto * d(p.registrosInc), p.legalInicioMes, p.legalFimMes, p.curvaLegal, 0, mesLanc)
 
   // C07 Seguros: spread over construction via S-curve
   const segurosTotal = vgvBruto * d(p.seguros)
   for (let t = 0; t < p.prazoObra; t++) {
-    const m = mesLanc + t
+    const m = obraInicio + t
     if (m <= totalM) cSeguros[m] = segurosTotal * curve[t]
   }
 
   // C08+C09 Custo direto + indireto: S-curve over construction
   for (let t = 0; t < p.prazoObra; t++) {
-    const m = mesLanc + t
+    const m = obraInicio + t
     if (m <= totalM) cObra[m] = (custoDireto + custoIndir) * curve[t]
   }
 
@@ -201,7 +214,7 @@ export function calcScenario(p, unidades, sc, nome) {
   const volumeFinanc    = custoObraTotal * d(p.financiamentoPct)
   // Desembolsos seguem a CurvaS a partir do mês de início do financiamento
   // (mínimo = mesLanc, pois obra só começa no lançamento)
-  const mesInicioFinanc = Math.max(mesLanc, (p.mesInicioFinanciamento || 0) | 0)
+  const mesInicioFinanc = Math.max(obraInicio, (p.mesInicioFinanciamento || 0) | 0)
   const disb = new Array(totalM + 1).fill(0)
   // Meses disponíveis para desembolso: do início do financiamento até a entrega
   // (o banco não libera após a obra concluída). Renormaliza a curva nessa janela
