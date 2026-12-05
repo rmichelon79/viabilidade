@@ -17,6 +17,7 @@ export const DEFAULT_PREMISSAS = {
   curvaObra: 's',          // desembolso da obra: 's' | 'linear' | 'adiantada' | 'atrasada'
   projInicioMes: 0, projFimMes: 6, curvaProj: 'linear',       // distribuição dos projetos/alvarás
   legalInicioMes: 0, legalFimMes: 6, curvaLegal: 'linear',    // distribuição de legalização (ITBI + registros)
+  mktPctDesenv: 0, mktPctLanc: 50, mktPctManut: 50,           // % do budget de marketing por período (desenvolvimento/lançamento/manutenção)
   impostoRET: 5,         // % (UI input as %)
   inccMensal: 0.5,       // % a.m.
   permutaFinanceira: 17.0625, // % VGV

@@ -209,6 +209,11 @@ export function render(container) {
         <option value="adiantada">S adiantada</option>
         <option value="atrasada">S atrasada</option>
       </select></div>
+    <div class="divider"></div>
+    <div class="fl-s" style="margin-bottom:6px">Marketing — % do budget por período <span id="mkt-soma-tag" style="font-weight:600"></span></div>
+    <div class="field-row"><label class="fl">Desenvolvimento <span style="color:#7C7568">(antes do lançamento)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctDesenv"><span class="unit">%</span></div></div>
+    <div class="field-row"><label class="fl">Lançamento</label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctLanc"><span class="unit">%</span></div></div>
+    <div class="field-row"><label class="fl">Manutenção <span style="color:#7C7568">(pós-lançamento, prop. à absorção)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctManut"><span class="unit">%</span></div></div>
   </div>
 
   <div class="card prem-card">
@@ -258,7 +263,7 @@ export function render(container) {
     if (el.dataset.key !== undefined) {
       const v = el.type === 'number' ? (parseFloat(el.value) || 0) : el.value
       setPremissas({ [el.dataset.key]: v })
-      if (['custoM2', 'areaEquivalente', 'custoIndireto', 'financiamentoPct', 'iptuAnual', 'mesesDesenvolvimento', 'prazoObra'].includes(el.dataset.key)) refreshGrid(container, el)
+      if (['custoM2', 'areaEquivalente', 'custoIndireto', 'financiamentoPct', 'iptuAnual', 'mesesDesenvolvimento', 'prazoObra', 'mktPctDesenv', 'mktPctLanc', 'mktPctManut'].includes(el.dataset.key)) refreshGrid(container, el)
       return
     }
     if (el.dataset.c !== undefined) {
@@ -291,4 +296,11 @@ function refreshGrid(container, exceptEl) {
   set('obra-total-val', brl(A.CO))
   set('obra-total-pct', nf2.format(A.VGV ? A.CO / A.VGV * 100 : 0))
   set('prem-emp-nome', p.nome || '(empreendimento sem nome)')
+  const soma = (p.mktPctDesenv || 0) + (p.mktPctLanc || 0) + (p.mktPctManut || 0)
+  const tag = container.querySelector('#mkt-soma-tag')
+  if (tag) {
+    const ok = Math.abs(soma - 100) < 0.01
+    tag.textContent = ok ? '✓ 100%' : `soma ${nf2.format(soma)}% — será normalizada p/ 100%`
+    tag.style.color = ok ? 'var(--oliva)' : 'var(--neg)'
+  }
 }

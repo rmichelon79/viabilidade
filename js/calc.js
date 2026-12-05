@@ -169,28 +169,51 @@ export function calcScenario(p, unidades, sc, nome) {
     cGestCom[t]   = totGestCom   * f
   }
 
-  // C12 Marketing: base = vgvAjustado (budget atrelado ao valor efetivo de vendas)
-  // 50% nos meses do período de lançamento (uniform),
-  // 50% nos meses restantes (proporcional à absorção)
-  const totMarketing   = vgvAjustado * d(p.marketing)
-  const durLancPrem    = Math.max(1, (p.duracaoLancamento || 1) | 0)
-  const mktLanc        = totMarketing * 0.5
-  const mktPost        = totMarketing * 0.5
-  // 50% distribuído uniformemente no período de lançamento
-  for (let t = 0; t < durLancPrem; t++) {
-    const m = mesLanc + t
-    if (m <= totalM) cMarketing[m] += mktLanc / durLancPrem
+  // C12 Marketing: base = vgvAjustado (budget atrelado ao valor efetivo de vendas).
+  // Budget dividido em 3 períodos parametrizáveis por % (desenvolvimento / lançamento / manutenção):
+  //  - Desenvolvimento: meses [0, mesLanc-1]        → uniforme (pré-lançamento)
+  //  - Lançamento:      meses [mesLanc, lancFim-1]  → uniforme (pico de campanha)
+  //  - Manutenção:      meses [lancFim, totalM]     → proporcional à absorção (sustentação)
+  const totMarketing = vgvAjustado * d(p.marketing)
+  const durLancPrem  = Math.max(1, (p.duracaoLancamento || 1) | 0)
+  const lancFim      = mesLanc + durLancPrem   // primeiro mês de manutenção
+
+  // percentuais (default replica o comportamento antigo: 0 / 50 / 50), normalizados p/ 100%
+  const pDes0 = Number.isFinite(p.mktPctDesenv) ? p.mktPctDesenv : 0
+  const pLan0 = Number.isFinite(p.mktPctLanc)   ? p.mktPctLanc   : 50
+  const pMan0 = Number.isFinite(p.mktPctManut)  ? p.mktPctManut  : 50
+  const somaPct = pDes0 + pLan0 + pMan0
+  const kPct = somaPct > 1e-9 ? 1 / somaPct : 0
+  let shareDes = totMarketing * pDes0 * kPct
+  let shareLan = totMarketing * pLan0 * kPct
+  let shareMan = totMarketing * pMan0 * kPct
+
+  // janelas de cada período, recortadas em [0, totalM]
+  const janelaMkt = (a, b) => { const lo = Math.max(0, a), hi = Math.min(totalM, b); return hi >= lo ? [lo, hi, hi - lo + 1] : [0, -1, 0] }
+  const [desLo, desHi, nDes] = janelaMkt(0, mesLanc - 1)
+  const [lanLo, lanHi, nLan] = janelaMkt(mesLanc, lancFim - 1)
+  const [manLo, manHi, nMan] = janelaMkt(lancFim, totalM)
+
+  // períodos sem meses devolvem seu share ao lançamento (preserva o total)
+  if (nDes === 0) { shareLan += shareDes; shareDes = 0 }
+  if (nMan === 0) { shareLan += shareMan; shareMan = 0 }
+
+  // Desenvolvimento e Lançamento: uniforme no intervalo
+  if (nDes > 0 && shareDes > 0) for (let m = desLo; m <= desHi; m++) cMarketing[m] += shareDes / nDes
+  if (nLan > 0 && shareLan > 0) {
+    for (let m = lanLo; m <= lanHi; m++) cMarketing[m] += shareLan / nLan
+  } else if (shareLan > 0) {
+    // sem janela de lançamento válida: concentra no mês de lançamento recortado
+    cMarketing[Math.min(totalM, Math.max(0, mesLanc))] += shareLan
   }
-  // 50% distribuído proporcionalmente à absorção nos meses fora do lançamento
-  const lancFim   = mesLanc + durLancPrem
-  const absRestante = abs.slice(lancFim).reduce((s, v) => s + v, 0)
-  if (absRestante > 1e-9) {
-    for (let t = lancFim; t <= totalM; t++)
-      cMarketing[t] += mktPost * (abs[t] || 0) / absRestante
-  } else {
-    // Fallback: se não há absorção pós-lançamento, distribui uniformemente
-    for (let t = lancFim; t <= totalM; t++)
-      cMarketing[t] += mktPost / Math.max(1, totalM - lancFim + 1)
+  // Manutenção: proporcional à absorção; fallback uniforme se não houver absorção
+  if (nMan > 0 && shareMan > 0) {
+    const absRestante = abs.slice(manLo, manHi + 1).reduce((s, v) => s + v, 0)
+    if (absRestante > 1e-9) {
+      for (let m = manLo; m <= manHi; m++) cMarketing[m] += shareMan * (abs[m] || 0) / absRestante
+    } else {
+      for (let m = manLo; m <= manHi; m++) cMarketing[m] += shareMan / nMan
+    }
   }
 
   // C13 Gestão ADM: base = vgvAjustado (honorário sobre receita efetiva)
