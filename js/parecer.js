@@ -93,6 +93,9 @@ export function gerarParecer() {
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
   const mesEntr = res.base.mesEntr
 
+  // Retorno = resultado final / base; '—' quando a base é ~0 (sem sentido econômico).
+  const retStr = (num, base) => { const b = Math.abs(base); return b > 1 ? pct(num / b * 100) : '—' }
+
   // ── Indicadores por cenário ──
   const indLinhas = [
     ['VGV bruto', c => brl(c.vgvBruto)],
@@ -103,6 +106,8 @@ export function gerarParecer() {
     ['Custo líq. financiamento', c => brl(c.custoLiqFinanc)],
     ['Resultado final', c => brl(c.resultFinal)],
     ['Margem s/ VGV', c => pct(c.margemFinal * 100)],
+    ['Resultado s/ custo', c => retStr(c.resultFinal, c.totalCustos)],
+    ['Resultado s/ exposição máx.', c => retStr(c.resultFinal, c.exposicao)],
     ['VPL', c => brl(c.vpl)],
     ['TIR (a.a.)', c => isFinite(c.tir) ? pct(c.tir * 100) : '—'],
     ['Exposição máx. de caixa', c => brl(c.exposicao)],
@@ -201,6 +206,11 @@ export function gerarParecer() {
     <div class="kpi"><div class="l">TIR (a.a.)</div><div class="v">${isFinite(res.base.tir) ? pct(res.base.tir * 100) : '—'}</div></div>
     <div class="kpi"><div class="l">Exposição máx. de caixa</div><div class="v">${brl(res.base.exposicao)}</div></div>
   </div>
+  <div class="kpis avoid">
+    <div class="kpi"><div class="l">Resultado s/ VGV aj.</div><div class="v">${retStr(res.base.resultFinal, res.base.vgvAjustado)}</div></div>
+    <div class="kpi"><div class="l">Resultado s/ custo</div><div class="v">${retStr(res.base.resultFinal, res.base.totalCustos)}</div></div>
+    <div class="kpi"><div class="l">Resultado s/ exposição máx.</div><div class="v">${retStr(res.base.resultFinal, res.base.exposicao)}</div></div>
+  </div>
 
   <h2>Indicadores por cenário</h2>
   ${indHtml}
@@ -246,6 +256,8 @@ export function gerarParecer() {
       <tr><td>Resultado final</td>${CEN.map(([k]) => `<td class="r">${brl(res[k].resultFinal)}</td>`).join('')}</tr>
       <tr><td>VPL</td>${CEN.map(([k]) => `<td class="r">${brl(res[k].vpl)}</td>`).join('')}</tr>
       <tr><td>Margem s/ VGV</td>${CEN.map(([k]) => `<td class="r">${pct(res[k].margemFinal * 100)}</td>`).join('')}</tr>
+      <tr><td>Resultado s/ custo</td>${CEN.map(([k]) => `<td class="r">${retStr(res[k].resultFinal, res[k].totalCustos)}</td>`).join('')}</tr>
+      <tr><td>Resultado s/ exposição máx.</td>${CEN.map(([k]) => `<td class="r">${retStr(res[k].resultFinal, res[k].exposicao)}</td>`).join('')}</tr>
     </tbody>
   </table>
 
