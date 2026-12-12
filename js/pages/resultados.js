@@ -92,8 +92,10 @@ function renderResults(container) {
       ${rowHL('Custo Líquido do Financiamento (R$)', SC.map(k => brlC(res[k].custoLiqFinanc)))}
       ${section('RESULTADO FINAL')}
       ${rowHL('Resultado Final do Projeto (R$)', SC.map(k => brlC(res[k].resultFinal)))}
-      ${row('Margem Final s/ VGV Ajustado (%)',  SC.map(k => pct(res[k].margemAjustado)))}
-      ${row('Margem Final s/ VGV Bruto (%)',     SC.map(k => pct(res[k].margemFinal)))}
+      ${row('Resultado s/ VGV Ajustado (%)',     SC.map(k => pct(res[k].margemAjustado)))}
+      ${row('Resultado s/ VGV Bruto (%)',        SC.map(k => pct(res[k].margemFinal)))}
+      ${row('Resultado s/ Custo Total (%)',      SC.map(k => retStr(res[k].resultFinal, res[k].totalCustos)))}
+      ${row('Resultado s/ Exposição Máx. (%)',   SC.map(k => retStr(res[k].resultFinal, Math.abs(res[k].exposicao))))}
       ${section('INDICADORES FINANCEIROS')}
       ${rowHL('VPL do Projeto (R$)',             SC.map(k => brlC(res[k].vpl)))}
       ${rowHL('TIR do Projeto (% a.a.)',         SC.map(k => pctHL(res[k].tir)))}
@@ -131,6 +133,9 @@ function renderResults(container) {
 function kpiCard(k, r) {
   const tirOk = isFinite(r.tir) && r.tir > 0
   const vplOk = r.vpl > 0
+  const retVGV   = retRatio(r.resultFinal, r.vgvAjustado)
+  const retCusto = retRatio(r.resultFinal, r.totalCustos)
+  const retExp   = retRatio(r.resultFinal, Math.abs(r.exposicao))
   return `
 <div class="kpi-card" style="border-top:4px solid ${COLORS[k]}">
   <div class="kpi-scenario" style="color:${COLORS[k]}">${LABELS[k]}</div>
@@ -144,8 +149,12 @@ function kpiCard(k, r) {
     <div class="kpi-value ${r.resultFinal >= 0 ? 'pos' : 'neg'}">${brlM(r.resultFinal)}</div>
   </div>
   <div class="kpi-block">
-    <div class="kpi-label">Margem s/ VGV Aj.</div>
-    <div class="kpi-value ${r.margemFinal >= 0 ? 'pos' : 'neg'}">${pct(r.margemAjustado !== undefined ? r.margemAjustado : r.margemFinal)}</div>
+    <div class="kpi-label">Resultado sobre</div>
+    <div style="display:flex;flex-direction:column;gap:2px;margin-top:3px">
+      ${retLine('VGV Aj.', retVGV)}
+      ${retLine('Custo', retCusto)}
+      ${retLine('Exposição máx.', retExp)}
+    </div>
   </div>
   <div class="kpi-block">
     <div class="kpi-label">VPL</div>
@@ -160,6 +169,17 @@ function kpiCard(k, r) {
     <div class="kpi-value neg">${brlM(r.exposicao)}</div>
   </div>
 </div>`
+}
+
+// Retorno = resultado final / base; null quando a base é ~0 (sem sentido econômico).
+function retRatio(res, base) { return Math.abs(base) > 1 ? res / base : null }
+function retLine(label, v) {
+  const txt = v === null ? '–' : pct(v)
+  const cls = v === null ? '' : (v >= 0 ? 'pos' : 'neg')
+  return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+    <span style="font-size:0.72rem;color:#64748b">${label}</span>
+    <span class="${cls}" style="font-size:0.9rem;font-weight:700">${txt}</span>
+  </div>`
 }
 
 function renderChartAcum(res) {
@@ -280,6 +300,7 @@ function brlN(v)      { return '(R$ ' + _intBR(v) + ')' }
 function brlC(v)      { return v >= 0 ? brl(v) : brlN(-v) }
 function brlM(v)      { const s = _decBR(v/1e6, 2); return v < 0 ? `(R$ ${s}M)` : `R$ ${s}M` }
 function pct(v, d=1)  { return _decBR(v*100, d) + '%' }
+function retStr(res, base) { return Math.abs(base) > 1 ? pct(res / base) : '–' }
 function pctHL(v)     { return isFinite(v) && v > 0 ? pct(v, 1) : '–' }
 function fmtM(v)      { return (v<0?'-':'') + _decBR(Math.abs(v)/1e6, 1) + 'M' }
 function esc(s)       { return String(s||'').replace(/</g,'&lt;').replace(/>/g,'&gt;') }

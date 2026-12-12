@@ -155,14 +155,6 @@ export function render(container) {
     <div class="field-row"><label class="fl">Meses de desenvolvimento</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="mesesDesenvolvimento"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Duração do lançamento</label><div class="fi-unit"><input class="fi w80" type="number" min="1" data-key="duracaoLancamento"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Prazo de obra</label><div class="fi-unit"><input class="fi w80" type="number" min="1" data-key="prazoObra"><span class="unit">m</span></div></div>
-    <div class="field-row"><label class="fl">Início da obra</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="obraInicioMes"><span class="unit">m</span></div></div>
-    <div class="field-row"><label class="fl">Curva de desembolso da obra</label>
-      <select class="fi" data-key="curvaObra" style="width:160px">
-        <option value="s">Curva S (padrão)</option>
-        <option value="linear">Linear</option>
-        <option value="adiantada">S adiantada</option>
-        <option value="atrasada">S atrasada</option>
-      </select></div>
   </div>
 
   <div class="card">
@@ -184,11 +176,8 @@ export function render(container) {
   <div class="card prem-card">
     <div class="card-title">CUSTOS DE INCORPORAÇÃO</div>
     ${costTable('incorp')}
-  </div>
-
-  <div class="card">
-    <div class="card-title">DISTRIBUIÇÃO DE DESEMBOLSOS</div>
-    <div class="fl-s" style="margin-bottom:6px">Projetos (Consultorias/Projetos + Alvarás)</div>
+    <div class="divider"></div>
+    <div class="fl-s" style="margin-bottom:6px">Desembolso — Projetos (Consultorias/Projetos + Alvarás)</div>
     <div class="field-row"><label class="fl">Início</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="projInicioMes"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Fim</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="projFimMes"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Curva</label>
@@ -199,7 +188,7 @@ export function render(container) {
         <option value="atrasada">S atrasada</option>
       </select></div>
     <div class="divider"></div>
-    <div class="fl-s" style="margin-bottom:6px">Legalização (ITBI + Registros da incorporação)</div>
+    <div class="fl-s" style="margin-bottom:6px">Desembolso — Legalização (ITBI + Registros da incorporação)</div>
     <div class="field-row"><label class="fl">Início</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="legalInicioMes"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Fim</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="legalFimMes"><span class="unit">m</span></div></div>
     <div class="field-row"><label class="fl">Curva</label>
@@ -209,11 +198,6 @@ export function render(container) {
         <option value="adiantada">S adiantada</option>
         <option value="atrasada">S atrasada</option>
       </select></div>
-    <div class="divider"></div>
-    <div class="fl-s" style="margin-bottom:6px">Marketing — % do budget por período <span id="mkt-soma-tag" style="font-weight:600"></span></div>
-    <div class="field-row"><label class="fl">Desenvolvimento <span style="color:#7C7568">(antes do lançamento)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctDesenv"><span class="unit">%</span></div></div>
-    <div class="field-row"><label class="fl">Lançamento</label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctLanc"><span class="unit">%</span></div></div>
-    <div class="field-row"><label class="fl">Manutenção <span style="color:#7C7568">(pós-lançamento, prop. à absorção)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctManut"><span class="unit">%</span></div></div>
   </div>
 
   <div class="card prem-card">
@@ -224,6 +208,16 @@ export function render(container) {
     <div class="divider"></div>
     ${costTable('obra', false)}
     <div class="obra-total"><span>Custo total de obra</span><span><span id="obra-total-val">–</span><span id="obra-total-pct">–</span></span></div>
+    <div class="divider"></div>
+    <div class="fl-s" style="margin-bottom:6px">Desembolso da obra</div>
+    <div class="field-row"><label class="fl">Início da obra</label><div class="fi-unit"><input class="fi w80" type="number" min="0" data-key="obraInicioMes"><span class="unit">m</span></div></div>
+    <div class="field-row"><label class="fl">Curva de desembolso</label>
+      <select class="fi" data-key="curvaObra" style="width:160px">
+        <option value="s">Curva S (padrão)</option>
+        <option value="linear">Linear</option>
+        <option value="adiantada">S adiantada</option>
+        <option value="atrasada">S atrasada</option>
+      </select></div>
   </div>
 
   <div class="card prem-card">
@@ -234,6 +228,11 @@ export function render(container) {
   <div class="card prem-card">
     <div class="card-title">DESPESAS DE MARKETING</div>
     ${costTable('marketing', false)}
+    <div class="divider"></div>
+    <div class="fl-s" style="margin-bottom:6px">Desembolso — % do budget por período <span id="mkt-soma-tag" style="font-weight:600"></span></div>
+    <div class="field-row"><label class="fl">Desenvolvimento <span style="color:#7C7568">(antes do lançamento)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctDesenv"><span class="unit">%</span></div></div>
+    <div class="field-row"><label class="fl">Lançamento</label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctLanc"><span class="unit">%</span></div></div>
+    <div class="field-row"><label class="fl">Manutenção <span style="color:#7C7568">(pós-lançamento, prop. à absorção)</span></label><div class="fi-unit"><input class="fi w80" type="number" min="0" step="5" data-key="mktPctManut"><span class="unit">%</span></div></div>
   </div>
 
   <div class="card prem-card">
