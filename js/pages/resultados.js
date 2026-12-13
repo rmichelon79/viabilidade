@@ -1,6 +1,6 @@
 import { getState, setPremissas } from '../store.js'
 import { calcAll } from '../calc.js'
-import { buildGrid, makeSteps, METRICS } from '../sensibilidade.js'
+import { buildGrid, makeSteps, METRICS, heatColor, regimeVso } from '../sensibilidade.js'
 import { gerarParecer } from '../parecer.js'
 import { exportJSON } from '../save.js'
 import { exportFluxoXLS } from '../xlsexport.js'
@@ -35,7 +35,7 @@ export function render(container) {
 `
   document.getElementById('btn-export-xls')?.addEventListener('click',  () => exportFluxoXLS(getState(), calcAll(getState())))
   document.getElementById('btn-export-json')?.addEventListener('click', () => exportJSON(getState()))
-  document.getElementById('btn-parecer')?.addEventListener('click',     () => gerarParecer())
+  document.getElementById('btn-parecer')?.addEventListener('click',     () => gerarParecer({ metric: _mapMetric, regime: _mapRegime }))
   document.getElementById('btn-print')?.addEventListener('click',       () => window.print())
   renderResults(container)
 }
@@ -169,27 +169,15 @@ function renderResults(container) {
 }
 
 // ── Mapa de calor de sensibilidade ─────────────────────────────────────────────
-const HM_RED = [226, 75, 74], HM_AMB = [239, 159, 39], HM_GRN = [99, 153, 34]
-const _mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * Math.max(0, Math.min(1, t))))
-const _hex = c => '#' + c.map(x => x.toString(16).padStart(2, '0')).join('')
-function hmColor(v, piso, min, max) {
-  if (v === null || v === undefined || Number.isNaN(v)) return '#cfcdc4'
-  if (v >= piso) { const t = max > piso ? (v - piso) / (max - piso) : 1; return _hex(_mix(HM_AMB, HM_GRN, t)) }
-  const t = piso > min ? (v - min) / (piso - min) : 0; return _hex(_mix(HM_RED, HM_AMB, t))
-}
+// Cor (heatColor) e VSO por regime (regimeVso) vêm de sensibilidade.js — mesma
+// lógica usada no parecer PDF.
 function hmFmt(v) { return (v === null || v === undefined || Number.isNaN(v)) ? 'n/d' : _decBR(v * 100, 1) + '%' }
-
-function hmRegimeVso(p) {
-  const base = p.vsoBase || 0
-  const d = (p.vsoVariacao || 0) / 100
-  return { lenta: base * (1 - d), base, rapida: base * (1 + d) }
-}
 
 function renderHeatmap() {
   const card = document.getElementById('hm-card')
   if (!card) return
   const p = getState().premissas
-  const vsos = hmRegimeVso(p)
+  const vsos = regimeVso(p)
 
   // Botões de métrica
   const mBox = document.getElementById('hm-metric')
@@ -227,7 +215,7 @@ function drawGrid() {
   const p = state.premissas
   const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
   const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
-  const vso = hmRegimeVso(p)[_mapRegime]
+  const vso = regimeVso(p)[_mapRegime]
   const grid = buildGrid(state, { precoSteps, custoSteps, vso })
   const met = METRICS.find(m => m.k === _mapMetric)
   const piso = (p[met.piso] || 0) / 100
@@ -239,7 +227,7 @@ function drawGrid() {
   let h = `<div style="display:grid;grid-template-columns:repeat(${precoSteps.length},minmax(58px,1fr));gap:3px;min-width:${precoSteps.length * 58}px">`
   for (let ri = 0; ri < grid.length; ri++) for (let ci = 0; ci < grid[ri].length; ci++) {
     const cell = grid[ri][ci], v = cell[_mapMetric]
-    const bg = hmColor(v, piso, min, max)
+    const bg = heatColor(v, piso, min, max)
     const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
     const ring = isBase ? 'box-shadow:0 0 0 2px #22201B;z-index:1;' : ''
     const sp = n => (n > 0 ? '+' : '') + (Math.round(n * 10) / 10)
@@ -264,7 +252,7 @@ function hmLeitura(ri, ci) {
   const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
   const tag = isBase ? ' <span style="color:#94a3b8">· caso base</span>' : ''
   const el = document.getElementById('hm-leitura')
-  el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO ${_decBR(hmRegimeVso(getState().premissas)[_mapRegime], 1)}%/m</strong>${tag}`
+  el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO ${_decBR(regimeVso(getState().premissas)[_mapRegime], 1)}%/m</strong>${tag}`
     + `<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:5px">`
     + `<span>Margem s/ VGV: <strong>${hmFmt(cell.margemVGV)}</strong></span>`
     + `<span>TIR: <strong>${hmFmt(cell.tir)}</strong></span>`

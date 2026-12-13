@@ -48,3 +48,20 @@ export const METRICS = [
   { k: 'margemCusto', label: 'Margem s/ custo',     piso: 'pisoMargemCusto' },
   { k: 'margemExp',   label: 'Margem s/ exposição', piso: 'pisoMargemExp' },
 ]
+
+// VSO de cada regime de velocidade, a partir da VSO base e da variação relativa.
+export function regimeVso(p) {
+  const base = p.vsoBase || 0
+  const d = (p.vsoVariacao || 0) / 100
+  return { lenta: base * (1 - d), base, rapida: base * (1 + d) }
+}
+
+// Cor da célula: pivota no piso (vermelho abaixo → âmbar no piso → verde acima).
+// Usada na tela (Resultados) e no parecer PDF, para cores idênticas.
+const _RED = [226, 75, 74], _AMB = [239, 159, 39], _GRN = [99, 153, 34]
+const _mix = (a, b, t) => '#' + a.map((x, i) => Math.round(x + (b[i] - x) * Math.max(0, Math.min(1, t))).toString(16).padStart(2, '0')).join('')
+export function heatColor(v, piso, min, max) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '#cfcdc4'
+  if (v >= piso) { const t = max > piso ? (v - piso) / (max - piso) : 1; return _mix(_AMB, _GRN, t) }
+  const t = piso > min ? (v - min) / (piso - min) : 0; return _mix(_RED, _AMB, t)
+}

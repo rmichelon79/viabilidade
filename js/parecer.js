@@ -1,6 +1,7 @@
 // ─── PARECER DE VIABILIDADE — relatório pronto pro comitê (abre em nova aba → PDF) ───
 import { getState } from './store.js'
 import { calcAll } from './calc.js'
+import { buildGrid, makeSteps, METRICS, heatColor, regimeVso } from './sensibilidade.js'
 import { GROUPS, COST_ROWS, readRow, calcAnchors } from './pages/premissas.js'
 
 const nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
@@ -84,7 +85,40 @@ function recomendacao(res, p) {
 
 const CEN = [['base', 'Base']]
 
-export function gerarParecer() {
+// Mapa de calor de sensibilidade (preço × custo) para o parecer — mesma grade,
+// cor e piso da tela de Resultados. opts: { metric, regime }.
+function mapaHtml(state, p, opts) {
+  const met = METRICS.find(m => m.k === opts.metric) || METRICS[0]
+  const regime = ['lenta', 'base', 'rapida'].includes(opts.regime) ? opts.regime : 'base'
+  const vso = regimeVso(p)[regime]
+  const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
+  const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
+  const grid = buildGrid(state, { precoSteps, custoSteps, vso })
+  const piso = (p[met.piso] || 0) / 100
+
+  let min = Infinity, max = -Infinity
+  for (const row of grid) for (const c of row) { const v = c[met.k]; if (v === null || v === undefined || Number.isNaN(v)) continue; if (v < min) min = v; if (v > max) max = v }
+  if (!isFinite(min)) { min = 0; max = 1 }
+
+  const fmt = v => (v === null || v === undefined || Number.isNaN(v)) ? 'n/d' : nf2.format(v * 100) + '%'
+  const sp = n => (n > 0 ? '+' : '') + (Math.round(n * 10) / 10)
+  const regLabel = { lenta: 'lenta', base: 'base', rapida: 'rápida' }[regime]
+
+  const headCols = precoSteps.map(s => `<th class="hm">${sp(s)}%</th>`).join('')
+  const body = grid.map((row, ri) => {
+    const cells = row.map((c, ci) => {
+      const v = c[met.k]
+      const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
+      return `<td class="hm" style="background:${heatColor(v, piso, min, max)}${isBase ? ';outline:2px solid #22201B;outline-offset:-2px;font-weight:700' : ''}">${fmt(v)}</td>`
+    }).join('')
+    return `<tr><th class="hm">${sp(custoSteps[ri])}%</th>${cells}</tr>`
+  }).join('')
+
+  return `<p class="muted" style="margin:0 0 6px">Métrica: <b>${met.label}</b> · Velocidade: VSO ${nf2.format(vso)}%/m (${regLabel}) · Piso: ${nf2.format(p[met.piso] || 0)}% — células abaixo do piso em vermelho, acima em verde. Linhas = custo de obra, colunas = preço de venda (variação % sobre o caso base). Célula destacada = caso base.</p>
+  <table class="t hm"><thead><tr><th class="hm">custo \\ preço</th>${headCols}</tr></thead><tbody>${body}</tbody></table>`
+}
+
+export function gerarParecer(opts = {}) {
   const state = getState()
   const p = state.premissas
   const res = calcAll(state)
@@ -164,6 +198,10 @@ export function gerarParecer() {
   table.t th { background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: #475569; }
   table.t td.r, table.t th.r { text-align: right; font-variant-numeric: tabular-nums; }
   tr.grp td { background: #f1f5f9; font-weight: 700; font-size: 11px; text-transform: uppercase; }
+  table.t.hm { table-layout: fixed; }
+  table.t.hm th.hm, table.t.hm td.hm { text-align: center; padding: 5px 4px; font-variant-numeric: tabular-nums; text-transform: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.t.hm th.hm { background: #f1f5f9; color: #475569; font-size: 10px; font-weight: 600; letter-spacing: 0; }
+  table.t.hm td.hm { color: #1b1b16; font-size: 11px; font-weight: 600; border-color: #fff; }
   .kpis { display: flex; gap: 10px; margin-top: 10px; }
   .kpi { flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
   .kpi .l { font-size: 10px; text-transform: uppercase; color: #6b7280; letter-spacing: .4px; }
@@ -248,8 +286,9 @@ export function gerarParecer() {
     <tbody>${custoHtml}</tbody>
   </table>
 
-  <h2>Sensibilidade</h2>
-  <p class="muted" style="margin:0 0 6px">Principais riscos a monitorar: preço efetivo de venda, velocidade de vendas (VSO), custo de obra e custo financeiro. O mapa de calor de sensibilidade (preço × custo, por velocidade) será incorporado a este parecer na próxima versão.</p>
+  <h2>Sensibilidade ao risco</h2>
+  ${mapaHtml(state, p, { metric: opts.metric || 'margemVGV', regime: opts.regime || 'base' })}
+  <p class="muted" style="margin:6px 0 0">Principais riscos a monitorar: preço efetivo de venda, velocidade de vendas (VSO), custo de obra e custo financeiro.</p>
 
   <div class="foot">
     Documento gerado automaticamente pela plataforma Sopra · Viabilidade. Os indicadores derivam das premissas cadastradas na data de emissão.
