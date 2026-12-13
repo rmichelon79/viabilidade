@@ -11,6 +11,12 @@ export const DEFAULT_PREMISSAS = {
   legalInicioMes: 0, legalFimMes: 6, curvaLegal: 'linear',    // distribuição de legalização (ITBI + registros)
   mktPctDesenv: 0, mktPctLanc: 50, mktPctManut: 50,           // % do budget de marketing por período (desenvolvimento/lançamento/manutenção)
   vsoBase: 2.5,          // VSO — velocidade de vendas sobre oferta (% do VGV/mês, linear a partir do lançamento)
+  // Mapa de calor de sensibilidade (Resultados)
+  mapaAmpPreco: 10, mapaPassoPreco: 5,   // amplitude (±%) e passo (%) do eixo preço
+  mapaAmpCusto: 10, mapaPassoCusto: 5,   // amplitude (±%) e passo (%) do eixo custo
+  vsoVariacao: 20,       // variação relativa da VSO nos regimes lenta/rápida (%)
+  pisoMargemVGV: 10,     // metas (piso) por métrica — pinta vermelho abaixo, verde acima
+  pisoTIR: 15, pisoMargemCusto: 15, pisoMargemExp: 50,
   impostoRET: 5,         // % (UI input as %)
   inccMensal: 0.5,       // % a.m.
   permutaFinanceira: 17.0625, // % VGV

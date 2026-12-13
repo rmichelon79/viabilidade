@@ -1,5 +1,6 @@
-import { getState } from '../store.js'
+import { getState, setPremissas } from '../store.js'
 import { calcAll } from '../calc.js'
+import { buildGrid, makeSteps, METRICS } from '../sensibilidade.js'
 import { gerarParecer } from '../parecer.js'
 import { exportJSON } from '../save.js'
 import { exportFluxoXLS } from '../xlsexport.js'
@@ -12,6 +13,10 @@ const COLORS = { base: '#7AA436' }
 
 let _chartAcum = null
 let _chartMensal = null
+
+// Estado do mapa de calor (persiste entre re-renders da página)
+let _mapMetric = 'margemVGV'
+let _mapRegime = 'base'   // lenta | base | rapida
 
 export function render(container) {
   container.innerHTML = `
@@ -59,6 +64,38 @@ function renderResults(container) {
 <!-- KPI cards por cenário -->
 <div class="kpi-3col">
   ${SC.map(k => kpiCard(k, res[k])).join('')}
+</div>
+
+<!-- Mapa de calor de sensibilidade ao risco -->
+<div class="card" style="margin-top:16px" id="hm-card">
+  <div class="card-title">MAPA DE CALOR — SENSIBILIDADE AO RISCO</div>
+  <style>
+    #hm-card .hm-lbl { font-size:.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
+    #hm-card .hm-btn { font-size:.78rem; padding:5px 11px; border-radius:6px; border:1px solid #E4DED2; background:#fff; color:#64748b; cursor:pointer; }
+    #hm-card .hm-btn.on { background:#EEF0DC; border-color:#7AA436; color:#5A7A1F; font-weight:700; }
+    #hm-card .hm-cell { position:relative; border-radius:6px; padding:9px 4px; text-align:center; }
+    #hm-card .hm-cell .v { font-size:.95rem; font-weight:700; color:#1b1b16; }
+    #hm-card .hm-cell .ax { font-size:.62rem; color:#3a3a30; }
+    #hm-card .hm-faixa input { width:64px; }
+  </style>
+  <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:12px">
+    <div style="display:flex;gap:8px;align-items:center"><span class="hm-lbl">Métrica</span><div id="hm-metric" style="display:flex;gap:4px;flex-wrap:wrap"></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span class="hm-lbl">Velocidade</span><div id="hm-regime" style="display:flex;gap:4px"></div></div>
+    <div style="display:flex;gap:6px;align-items:center"><span class="hm-lbl">Piso <span id="hm-piso-name" style="text-transform:none"></span></span><input id="hm-piso" type="number" step="0.5" class="fi" style="width:74px"><span class="unit">%</span></div>
+  </div>
+  <details class="hm-faixa" style="margin-bottom:12px">
+    <summary style="font-size:.72rem;font-weight:600;color:#475569;letter-spacing:.04em;cursor:pointer;text-transform:uppercase">⚙ Faixa do mapa</summary>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;font-size:.78rem;color:#475569">
+      <div>Preço — amplitude ±<input class="fi" type="number" min="0" step="1" data-mk="mapaAmpPreco">% · passo <input class="fi" type="number" min="0" step="0.5" data-mk="mapaPassoPreco">%</div>
+      <div>Custo — amplitude ±<input class="fi" type="number" min="0" step="1" data-mk="mapaAmpCusto">% · passo <input class="fi" type="number" min="0" step="0.5" data-mk="mapaPassoCusto">%</div>
+    </div>
+  </details>
+  <div style="display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:stretch">
+    <div style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:.72rem;color:#64748b;align-self:center">← pior · Custo de obra · melhor →</div>
+    <div id="hm-grid-wrap" style="overflow-x:auto"></div>
+  </div>
+  <div style="text-align:center;font-size:.72rem;color:#64748b;margin:6px 0 0 20px">← pior · Preço de venda · melhor →</div>
+  <div id="hm-leitura" style="background:#F7F5F0;border-radius:8px;padding:10px 14px;margin-top:14px;font-size:.8rem;color:#22201B;line-height:1.6"></div>
 </div>
 
 <!-- Tabela comparativa -->
@@ -128,6 +165,114 @@ function renderResults(container) {
 
   renderChartAcum(res)
   renderChartMensal(res.base)
+  renderHeatmap()
+}
+
+// ── Mapa de calor de sensibilidade ─────────────────────────────────────────────
+const HM_RED = [226, 75, 74], HM_AMB = [239, 159, 39], HM_GRN = [99, 153, 34]
+const _mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * Math.max(0, Math.min(1, t))))
+const _hex = c => '#' + c.map(x => x.toString(16).padStart(2, '0')).join('')
+function hmColor(v, piso, min, max) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '#cfcdc4'
+  if (v >= piso) { const t = max > piso ? (v - piso) / (max - piso) : 1; return _hex(_mix(HM_AMB, HM_GRN, t)) }
+  const t = piso > min ? (v - min) / (piso - min) : 0; return _hex(_mix(HM_RED, HM_AMB, t))
+}
+function hmFmt(v) { return (v === null || v === undefined || Number.isNaN(v)) ? 'n/d' : _decBR(v * 100, 1) + '%' }
+
+function hmRegimeVso(p) {
+  const base = p.vsoBase || 0
+  const d = (p.vsoVariacao || 0) / 100
+  return { lenta: base * (1 - d), base, rapida: base * (1 + d) }
+}
+
+function renderHeatmap() {
+  const card = document.getElementById('hm-card')
+  if (!card) return
+  const p = getState().premissas
+  const vsos = hmRegimeVso(p)
+
+  // Botões de métrica
+  const mBox = document.getElementById('hm-metric')
+  mBox.innerHTML = METRICS.map(m => `<button class="hm-btn ${m.k === _mapMetric ? 'on' : ''}" data-metric="${m.k}">${m.label}</button>`).join('')
+  // Botões de regime (velocidade)
+  const rBox = document.getElementById('hm-regime')
+  const regLabels = { lenta: 'Lenta', base: 'Base', rapida: 'Rápida' }
+  rBox.innerHTML = ['lenta', 'base', 'rapida'].map(k =>
+    `<button class="hm-btn ${k === _mapRegime ? 'on' : ''}" data-regime="${k}">${regLabels[k]} <span style="opacity:.7">${_decBR(vsos[k], 1)}%/m</span></button>`).join('')
+  // Piso da métrica ativa
+  const met = METRICS.find(m => m.k === _mapMetric)
+  const nameEl = document.getElementById('hm-piso-name'); if (nameEl) nameEl.textContent = met.label.toLowerCase()
+  const pisoIn = document.getElementById('hm-piso'); if (pisoIn) pisoIn.value = p[met.piso] ?? ''
+  // Campos de faixa
+  card.querySelectorAll('[data-mk]').forEach(el => { el.value = p[el.dataset.mk] ?? '' })
+
+  if (!card._wired) {
+    card.addEventListener('click', e => {
+      const mb = e.target.closest('[data-metric]'); if (mb) { _mapMetric = mb.dataset.metric; renderHeatmap(); return }
+      const rb = e.target.closest('[data-regime]'); if (rb) { _mapRegime = rb.dataset.regime; renderHeatmap(); return }
+    })
+    card.addEventListener('input', e => {
+      if (e.target.id === 'hm-piso') { const m = METRICS.find(x => x.k === _mapMetric); setPremissas({ [m.piso]: parseFloat(e.target.value) || 0 }); drawGrid(); return }
+      if (e.target.dataset.mk) { setPremissas({ [e.target.dataset.mk]: parseFloat(e.target.value) || 0 }); drawGrid(); return }
+    })
+    card._wired = true
+  }
+  drawGrid()
+}
+
+function drawGrid() {
+  const wrap = document.getElementById('hm-grid-wrap')
+  if (!wrap) return
+  const state = getState()
+  const p = state.premissas
+  const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
+  const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
+  const vso = hmRegimeVso(p)[_mapRegime]
+  const grid = buildGrid(state, { precoSteps, custoSteps, vso })
+  const met = METRICS.find(m => m.k === _mapMetric)
+  const piso = (p[met.piso] || 0) / 100
+
+  let min = Infinity, max = -Infinity
+  for (const row of grid) for (const c of row) { const v = c[_mapMetric]; if (v === null || v === undefined || Number.isNaN(v)) continue; if (v < min) min = v; if (v > max) max = v }
+  if (!isFinite(min)) { min = 0; max = 1 }
+
+  let h = `<div style="display:grid;grid-template-columns:repeat(${precoSteps.length},minmax(58px,1fr));gap:3px;min-width:${precoSteps.length * 58}px">`
+  for (let ri = 0; ri < grid.length; ri++) for (let ci = 0; ci < grid[ri].length; ci++) {
+    const cell = grid[ri][ci], v = cell[_mapMetric]
+    const bg = hmColor(v, piso, min, max)
+    const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
+    const ring = isBase ? 'box-shadow:0 0 0 2px #22201B;z-index:1;' : ''
+    const sp = n => (n > 0 ? '+' : '') + (Math.round(n * 10) / 10)
+    h += `<div class="hm-cell" data-r="${ri}" data-c="${ci}" style="background:${bg};${ring}"><div class="v">${hmFmt(v)}</div><div class="ax">P ${sp(precoSteps[ci])} · C ${sp(custoSteps[ri])}</div></div>`
+  }
+  h += '</div>'
+  wrap.innerHTML = h
+
+  // guarda a grade p/ a leitura no hover
+  wrap._grid = grid; wrap._steps = { precoSteps, custoSteps }
+  wrap.querySelectorAll('[data-r]').forEach(el => el.onmouseenter = () => hmLeitura(+el.dataset.r, +el.dataset.c))
+  const bi = custoSteps.findIndex(v => Math.abs(v) < 1e-9), bj = precoSteps.findIndex(v => Math.abs(v) < 1e-9)
+  hmLeitura(bi < 0 ? 0 : bi, bj < 0 ? 0 : bj)
+}
+
+function hmLeitura(ri, ci) {
+  const wrap = document.getElementById('hm-grid-wrap')
+  if (!wrap || !wrap._grid) return
+  const cell = wrap._grid[ri]?.[ci]; if (!cell) return
+  const { precoSteps, custoSteps } = wrap._steps
+  const sp = n => (n > 0 ? '+' : '') + (Math.round(n * 10) / 10)
+  const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
+  const tag = isBase ? ' <span style="color:#94a3b8">· caso base</span>' : ''
+  const el = document.getElementById('hm-leitura')
+  el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO ${_decBR(hmRegimeVso(getState().premissas)[_mapRegime], 1)}%/m</strong>${tag}`
+    + `<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:5px">`
+    + `<span>Margem s/ VGV: <strong>${hmFmt(cell.margemVGV)}</strong></span>`
+    + `<span>TIR: <strong>${hmFmt(cell.tir)}</strong></span>`
+    + `<span>Margem s/ custo: <strong>${hmFmt(cell.margemCusto)}</strong></span>`
+    + `<span>Margem s/ exp.: <strong>${hmFmt(cell.margemExp)}</strong></span>`
+    + `<span>Resultado: <strong>${brlM(cell.resultFinal)}</strong></span>`
+    + `<span>Exposição: <strong>${brlM(cell.exposicao)}</strong></span>`
+    + `</div>`
 }
 
 function kpiCard(k, r) {
