@@ -13,9 +13,7 @@ function defaults() {
     premissas: { ...DEFAULT_PREMISSAS },
     unidades: DEFAULT_UNIDADES.map(u => ({ ...u })),
     cenarios: {
-      otimista: { ...DEFAULT_CENARIOS.otimista, absorcao: [...DEFAULT_CENARIOS.otimista.absorcao] },
-      base:     { ...DEFAULT_CENARIOS.base,     absorcao: [...DEFAULT_CENARIOS.base.absorcao] },
-      pessimista:{ ...DEFAULT_CENARIOS.pessimista, absorcao: [...DEFAULT_CENARIOS.pessimista.absorcao] },
+      base: { ...DEFAULT_CENARIOS.base },
     },
   }
 }
@@ -25,9 +23,9 @@ function mergeState(src) {
     premissas: { ...DEFAULT_PREMISSAS, ...(src.premissas || {}) },
     unidades: Array.isArray(src.unidades) ? src.unidades.map(u => ({ ...u })) : DEFAULT_UNIDADES.map(u => ({ ...u })),
     cenarios: {
-      otimista:   { ...DEFAULT_CENARIOS.otimista,   ...(src.cenarios?.otimista   || {}), absorcao: Array.isArray(src.cenarios?.otimista?.absorcao)   ? [...src.cenarios.otimista.absorcao]   : [...DEFAULT_CENARIOS.otimista.absorcao]   },
-      base:       { ...DEFAULT_CENARIOS.base,       ...(src.cenarios?.base       || {}), absorcao: Array.isArray(src.cenarios?.base?.absorcao)       ? [...src.cenarios.base.absorcao]       : [...DEFAULT_CENARIOS.base.absorcao]       },
-      pessimista: { ...DEFAULT_CENARIOS.pessimista, ...(src.cenarios?.pessimista || {}), absorcao: Array.isArray(src.cenarios?.pessimista?.absorcao) ? [...src.cenarios.pessimista.absorcao] : [...DEFAULT_CENARIOS.pessimista.absorcao] },
+      // Caso-base único. Estudos antigos (otimista/pessimista + absorção manual) são
+      // migrados para só o base; a absorção agora vem da VSO e o array salvo é ignorado.
+      base: { ...DEFAULT_CENARIOS.base, ...(src.cenarios?.base || {}) },
     },
   }
 }

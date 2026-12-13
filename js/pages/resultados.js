@@ -4,9 +4,11 @@ import { gerarParecer } from '../parecer.js'
 import { exportJSON } from '../save.js'
 import { exportFluxoXLS } from '../xlsexport.js'
 
-const SC = ['otimista', 'base', 'pessimista']
-const LABELS = { otimista: 'Otimista', base: 'Base', pessimista: 'Pessimista' }
-const COLORS = { otimista: '#16a34a', base: '#7AA436', pessimista: '#dc2626' }
+// Caso-base único (os cenários comparativos foram substituídos; o mapa de calor
+// de sensibilidade entra na etapa 2).
+const SC = ['base']
+const LABELS = { base: 'Base' }
+const COLORS = { base: '#7AA436' }
 
 let _chartAcum = null
 let _chartMensal = null
@@ -16,7 +18,7 @@ export function render(container) {
 <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
   <div>
     <h1 class="page-title">Resultados</h1>
-    <p class="page-sub">Comparativo de cenários — Viabilidade econômica</p>
+    <p class="page-sub">Caso base — Viabilidade econômica</p>
   </div>
   <div class="no-print" style="display:flex;gap:8px;align-items:center;margin-top:4px">
     <button class="btn-sm btn-export" id="btn-parecer"     style="display:flex;align-items:center;gap:6px">📄 Parecer p/ comitê (PDF)</button>
@@ -61,14 +63,12 @@ function renderResults(container) {
 
 <!-- Tabela comparativa -->
 <div class="card" style="margin-top:16px;overflow-x:auto">
-  <div class="card-title">COMPARATIVO DETALHADO DE CENÁRIOS</div>
+  <div class="card-title">RESULTADO DETALHADO — CASO BASE</div>
   <table class="data-table comp-table">
     <thead>
       <tr>
         <th>Indicador</th>
-        <th style="color:${COLORS.otimista}">Otimista</th>
         <th style="color:${COLORS.base}">Base</th>
-        <th style="color:${COLORS.pessimista}">Pessimista</th>
       </tr>
     </thead>
     <tbody>
@@ -287,7 +287,7 @@ function _decBR(n, d) {
 
 // Helpers
 function section(label) {
-  return `<tr><td colspan="4" style="background:#f1f5f9;font-weight:700;font-size:0.75rem;color:#475569;padding:6px 12px;letter-spacing:0.05em">${label}</td></tr>`
+  return `<tr><td colspan="2" style="background:#f1f5f9;font-weight:700;font-size:0.75rem;color:#475569;padding:6px 12px;letter-spacing:0.05em">${label}</td></tr>`
 }
 function row(label, vals) {
   return `<tr><td>${label}</td>${vals.map(v => `<td>${v}</td>`).join('')}</tr>`

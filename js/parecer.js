@@ -71,18 +71,18 @@ function svgAcum(res) {
 
 // recomendação automática (sugestão — decisão final é do comitê)
 function recomendacao(res, p) {
-  const b = res.base, pe = res.pessimista
+  const b = res.base
   const tdAA = p.taxaDescontoAA || 0
   const tirB = isFinite(b.tir) ? b.tir * 100 : null
   const margemB = b.margemFinal * 100
-  if (b.vpl > 0 && (tirB === null || tirB > tdAA) && margemB >= 10 && pe.vpl >= 0)
-    return { nivel: 'GO', cor: '#7AA436', texto: 'Projeto viável em todos os cenários analisados, com VPL positivo e margem adequada inclusive no cenário pessimista. Recomenda-se aprovação.' }
+  if (b.vpl > 0 && (tirB === null || tirB > tdAA) && margemB >= 10)
+    return { nivel: 'GO', cor: '#7AA436', texto: 'Projeto viável no caso base, com VPL positivo, TIR acima da taxa de desconto e margem adequada. Recomenda-se aprovação, acompanhada da análise de sensibilidade a preço, custo e velocidade de vendas.' }
   if (b.vpl > 0 && margemB >= 8)
-    return { nivel: 'GO CONDICIONADO', cor: '#EF9F27', texto: 'Viável no cenário base, porém sensível no pessimista. Recomenda-se aprovação condicionada à mitigação dos riscos de preço/ritmo de vendas e ao monitoramento da exposição de caixa.' }
-  return { nivel: 'NÃO RECOMENDADO', cor: '#E24B4A', texto: 'Os indicadores no cenário base não atingem os patamares mínimos de retorno/margem. Recomenda-se revisar premissas (preço, custo, permuta) antes de prosseguir.' }
+    return { nivel: 'GO CONDICIONADO', cor: '#EF9F27', texto: 'Viável no caso base, porém com margem apertada. Recomenda-se aprovação condicionada à mitigação dos riscos de preço/ritmo de vendas e ao monitoramento da exposição de caixa.' }
+  return { nivel: 'NÃO RECOMENDADO', cor: '#E24B4A', texto: 'Os indicadores no caso base não atingem os patamares mínimos de retorno/margem. Recomenda-se revisar premissas (preço, custo, permuta) antes de prosseguir.' }
 }
 
-const CEN = [['otimista', 'Otimista'], ['base', 'Base'], ['pessimista', 'Pessimista']]
+const CEN = [['base', 'Base']]
 
 export function gerarParecer() {
   const state = getState()
@@ -96,7 +96,7 @@ export function gerarParecer() {
   // Retorno = resultado final / base; '—' quando a base é ~0 (sem sentido econômico).
   const retStr = (num, base) => { const b = Math.abs(base); return b > 1 ? pct(num / b * 100) : '—' }
 
-  // ── Indicadores por cenário ──
+  // ── Indicadores (caso base) ──
   const indLinhas = [
     ['VGV bruto', c => brl(c.vgvBruto)],
     ['VGV ajustado', c => brl(c.vgvAjustado)],
@@ -212,7 +212,7 @@ export function gerarParecer() {
     <div class="kpi"><div class="l">Resultado s/ exposição máx.</div><div class="v">${retStr(res.base.resultFinal, res.base.exposicao)}</div></div>
   </div>
 
-  <h2>Indicadores por cenário</h2>
+  <h2>Indicadores (caso base)</h2>
   ${indHtml}
 
   <h2>Fluxo de caixa acumulado (cenário base)</h2>
@@ -248,18 +248,8 @@ export function gerarParecer() {
     <tbody>${custoHtml}</tbody>
   </table>
 
-  <h2>Sensibilidade (variação entre cenários)</h2>
-  <p class="muted" style="margin:0 0 6px">Os três cenários refletem variações de preço de venda (desconto/ágio) e de ritmo de absorção. Principais riscos a monitorar: preço efetivo, velocidade de vendas, custo de obra e custo financeiro.</p>
-  <table class="t">
-    <thead><tr><th>Métrica</th><th class="r">Otimista</th><th class="r">Base</th><th class="r">Pessimista</th></tr></thead>
-    <tbody>
-      <tr><td>Resultado final</td>${CEN.map(([k]) => `<td class="r">${brl(res[k].resultFinal)}</td>`).join('')}</tr>
-      <tr><td>VPL</td>${CEN.map(([k]) => `<td class="r">${brl(res[k].vpl)}</td>`).join('')}</tr>
-      <tr><td>Margem s/ VGV</td>${CEN.map(([k]) => `<td class="r">${pct(res[k].margemFinal * 100)}</td>`).join('')}</tr>
-      <tr><td>Resultado s/ custo</td>${CEN.map(([k]) => `<td class="r">${retStr(res[k].resultFinal, res[k].totalCustos)}</td>`).join('')}</tr>
-      <tr><td>Resultado s/ exposição máx.</td>${CEN.map(([k]) => `<td class="r">${retStr(res[k].resultFinal, res[k].exposicao)}</td>`).join('')}</tr>
-    </tbody>
-  </table>
+  <h2>Sensibilidade</h2>
+  <p class="muted" style="margin:0 0 6px">Principais riscos a monitorar: preço efetivo de venda, velocidade de vendas (VSO), custo de obra e custo financeiro. O mapa de calor de sensibilidade (preço × custo, por velocidade) será incorporado a este parecer na próxima versão.</p>
 
   <div class="foot">
     Documento gerado automaticamente pela plataforma Sopra · Viabilidade. Os indicadores derivam das premissas cadastradas na data de emissão.

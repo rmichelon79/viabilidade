@@ -2,9 +2,10 @@ import { getState } from '../store.js'
 import { calcAll } from '../calc.js'
 import { exportarParaOrcamento } from '../exportarOrcamento.js'
 
-const KEYS   = ['otimista', 'base', 'pessimista']
-const LABELS = { otimista: 'Otimista', base: 'Base', pessimista: 'Pessimista' }
-const COLORS = { otimista: '#16a34a', base: '#7AA436', pessimista: '#dc2626' }
+// Caso-base único (seletor de cenários removido).
+const KEYS   = ['base']
+const LABELS = { base: 'Base' }
+const COLORS = { base: '#7AA436' }
 
 let _activeKey = 'base'
 let _detalhado = false
@@ -68,6 +69,7 @@ export function update(container) {
 
 function renderTabs(container) {
   const tabs = container.querySelector('#fc-tabs')
+  if (KEYS.length <= 1) { tabs.innerHTML = ''; return }   // caso-base único: sem seletor
   tabs.innerHTML = KEYS.map(k => `
     <button class="fc-tab ${k === _activeKey ? 'fc-tab-active' : ''}"
       data-k="${k}"

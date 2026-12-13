@@ -6,66 +6,64 @@ export function exportFluxoXLS(state, results) {
     return
   }
 
-  const { base, otimista, pessimista } = results
+  const { base } = results
   const nome = state.premissas?.nome || 'Viabilidade'
   const wb = XLSX.utils.book_new()
 
-  // ── ABA 1: RESUMO ────────────────────────────────────────────
+  // ── ABA 1: RESUMO (caso base) ────────────────────────────────
   const resumoData = [
     [nome],
     [`Exportado em: ${new Date().toLocaleString('pt-BR')}`],
     [],
-    ['Indicador', 'Otimista', 'Base', 'Pessimista'],
+    ['Indicador', 'Base'],
     // Receitas
-    ['RECEITAS', '', '', ''],
-    ['VGV Bruto (R$)',              otimista.vgvBruto,       base.vgvBruto,       pessimista.vgvBruto],
-    ['VGV Ajustado (R$)',           otimista.vgvAjustado,    base.vgvAjustado,    pessimista.vgvAjustado],
-    ['Receita Bruta (R$)',          otimista.receitaBruta,   base.receitaBruta,   pessimista.receitaBruta],
-    ['(-) Permuta Financeira (R$)', otimista.permutaTotal,   base.permutaTotal,   pessimista.permutaTotal],
-    ['(-) Impostos s/ Receita (R$)',otimista.impostosTotal,  base.impostosTotal,  pessimista.impostosTotal],
-    ['Receita Líquida (R$)',        otimista.recLiqTotal,    base.recLiqTotal,    pessimista.recLiqTotal],
+    ['RECEITAS', ''],
+    ['VGV Bruto (R$)',              base.vgvBruto],
+    ['VGV Ajustado (R$)',           base.vgvAjustado],
+    ['Receita Bruta (R$)',          base.receitaBruta],
+    ['(-) Permuta Financeira (R$)', base.permutaTotal],
+    ['(-) Impostos s/ Receita (R$)',base.impostosTotal],
+    ['Receita Líquida (R$)',        base.recLiqTotal],
     // Custos
-    ['CUSTOS E DESPESAS', '', '', ''],
-    ['(-) Total Custos C&D (R$)',   otimista.totalCustos,    base.totalCustos,    pessimista.totalCustos],
+    ['CUSTOS E DESPESAS', ''],
+    ['(-) Total Custos C&D (R$)',   base.totalCustos],
     // Resultado operacional
-    ['RESULTADO OPERACIONAL', '', '', ''],
-    ['Resultado Operacional (R$)',  otimista.resultOp,       base.resultOp,       pessimista.resultOp],
-    ['Margem s/ VGV Bruto (%)',     otimista.margemVGV*100,  base.margemVGV*100,  pessimista.margemVGV*100],
-    ['Margem s/ Receita Líq. (%)',  otimista.margemRec*100,  base.margemRec*100,  pessimista.margemRec*100],
+    ['RESULTADO OPERACIONAL', ''],
+    ['Resultado Operacional (R$)',  base.resultOp],
+    ['Margem s/ VGV Bruto (%)',     base.margemVGV*100],
+    ['Margem s/ Receita Líq. (%)',  base.margemRec*100],
     // Financiamento
-    ['FINANCIAMENTO', '', '', ''],
-    ['(+) Desembolsos (R$)',        otimista.desembolsosTotal, base.desembolsosTotal, pessimista.desembolsosTotal],
-    ['(-) Juros Totais (R$)',       otimista.jurosTotais,    base.jurosTotais,    pessimista.jurosTotais],
-    ['(-) Amortização (R$)',        otimista.amortTotal,     base.amortTotal,     pessimista.amortTotal],
-    ['Custo Líq. Financiamento (R$)',otimista.custoLiqFinanc,base.custoLiqFinanc, pessimista.custoLiqFinanc],
+    ['FINANCIAMENTO', ''],
+    ['(+) Desembolsos (R$)',        base.desembolsosTotal],
+    ['(-) Juros Totais (R$)',       base.jurosTotais],
+    ['(-) Amortização (R$)',        base.amortTotal],
+    ['Custo Líq. Financiamento (R$)',base.custoLiqFinanc],
     // Resultado final
-    ['RESULTADO FINAL', '', '', ''],
-    ['Resultado Final (R$)',        otimista.resultFinal,    base.resultFinal,    pessimista.resultFinal],
-    ['Margem Final s/ VGV (%)',     otimista.margemFinal*100,base.margemFinal*100,pessimista.margemFinal*100],
+    ['RESULTADO FINAL', ''],
+    ['Resultado Final (R$)',        base.resultFinal],
+    ['Margem Final s/ VGV (%)',     base.margemFinal*100],
     // Indicadores financeiros
-    ['INDICADORES FINANCEIROS', '', '', ''],
-    ['VPL (R$)',                    otimista.vpl,            base.vpl,            pessimista.vpl],
-    ['TIR (% a.a.)',                otimista.tir*100,        base.tir*100,        pessimista.tir*100],
-    ['Exposição Máx. (R$)',         otimista.exposicao,      base.exposicao,      pessimista.exposicao],
-    ['Mês da Exposição Máx.',       otimista.mesExposicao,   base.mesExposicao,   pessimista.mesExposicao],
+    ['INDICADORES FINANCEIROS', ''],
+    ['VPL (R$)',                    base.vpl],
+    ['TIR (% a.a.)',                base.tir*100],
+    ['Exposição Máx. (R$)',         base.exposicao],
+    ['Mês da Exposição Máx.',       base.mesExposicao],
     // Linha do tempo
-    ['LINHA DO TEMPO', '', '', ''],
-    ['Mês de Lançamento',           otimista.mesLanc,        base.mesLanc,        pessimista.mesLanc],
-    ['Mês de Entrega',              otimista.mesEntr,        base.mesEntr,        pessimista.mesEntr],
-    ['Total de Meses',              otimista.totalM,         base.totalM,         pessimista.totalM],
+    ['LINHA DO TEMPO', ''],
+    ['Mês de Lançamento',           base.mesLanc],
+    ['Mês de Entrega',              base.mesEntr],
+    ['Total de Meses',              base.totalM],
   ]
 
   const wsResumo = XLSX.utils.aoa_to_sheet(resumoData)
   // Formato numérico para R$
   styleResumoSheet(wsResumo, resumoData)
-  wsResumo['!cols'] = [{ wch: 38 }, { wch: 18 }, { wch: 18 }, { wch: 18 }]
+  wsResumo['!cols'] = [{ wch: 38 }, { wch: 18 }]
   XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo')
 
-  // ── ABAS 2-4: FLUXO MENSAL POR CENÁRIO ──────────────────────
+  // ── ABA 2: FLUXO MENSAL (caso base) ─────────────────────────
   const cenarios = [
-    { key: 'otimista',   label: 'Otimista',   r: otimista   },
-    { key: 'base',       label: 'Base',        r: base       },
-    { key: 'pessimista', label: 'Pessimista',  r: pessimista },
+    { key: 'base', label: 'Base', r: base },
   ]
 
   for (const { label, r } of cenarios) {

@@ -1,11 +1,3 @@
-const f = 1 / 23
-
-function makeAbs(events, len = 90) {
-  const a = new Array(len).fill(0)
-  for (const [m, v] of events) if (m < len) a[m] = v
-  return a
-}
-
 export const DEFAULT_PREMISSAS = {
   nome: 'ALTANA',
   endereco: 'Rua Silveiro 720 - Porto Alegre/RS',
@@ -18,6 +10,7 @@ export const DEFAULT_PREMISSAS = {
   projInicioMes: 0, projFimMes: 6, curvaProj: 'linear',       // distribuição dos projetos/alvarás
   legalInicioMes: 0, legalFimMes: 6, curvaLegal: 'linear',    // distribuição de legalização (ITBI + registros)
   mktPctDesenv: 0, mktPctLanc: 50, mktPctManut: 50,           // % do budget de marketing por período (desenvolvimento/lançamento/manutenção)
+  vsoBase: 2.5,          // VSO — velocidade de vendas sobre oferta (% do VGV/mês, linear a partir do lançamento)
   impostoRET: 5,         // % (UI input as %)
   inccMensal: 0.5,       // % a.m.
   permutaFinanceira: 17.0625, // % VGV
@@ -69,38 +62,13 @@ export const DEFAULT_UNIDADES = [
   { id: 'U23', tipologia: '3 Dorms 190m²', qtd: 1, areaPriv: 190, precoBase: 4800848 },
 ]
 
+// Caso-base único. A curva de absorção é gerada da VSO (premissas.vsoBase) em calc.js;
+// aqui ficam só as condições de pagamento e o desconto/ágio base sobre a tabela.
 export const DEFAULT_CENARIOS = {
-  otimista: {
-    desconto: 0,
-    pctEntrada: 10,
-    pctObra: 60,
-    pctChaves: 30,
-    absorcao: makeAbs([
-      [6,4*f],[8,f],[10,f],[12,f],[14,f],[16,f],[18,f],
-      [20,f],[22,f],[24,f],[26,f],[28,f],[30,f],[32,f],
-      [34,f],[36,f],[38,f],[40,f],[42,f],[44,f],
-    ]),
-  },
   base: {
-    desconto: -2,
+    desconto: 0,        // % sobre a tabela base (negativo = desconto, positivo = ágio)
     pctEntrada: 10,
     pctObra: 60,
     pctChaves: 30,
-    absorcao: makeAbs([
-      [6,3*f],[8,f],[10,f],[12,f],[14,f],[16,f],[18,f],
-      [20,f],[22,f],[24,f],[26,f],[28,f],[30,f],[32,f],
-      [34,f],[36,f],[38,f],[40,f],[42,f],[44,f],[46,f],
-    ]),
-  },
-  pessimista: {
-    desconto: -5,
-    pctEntrada: 10,
-    pctObra: 60,
-    pctChaves: 30,
-    absorcao: makeAbs([
-      [6,f],[12,f],[18,f],[24,f],[30,f],[36,f],[42,f],[48,f],
-      [51,f],[57,f],[60,f],[63,f],[64,f],[65,f],
-      [66,f],[69,f],[72,f],[75,f],[78,f],[81,f],[84,f],[87,f],[88,f],
-    ]),
   },
 }

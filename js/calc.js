@@ -19,29 +19,47 @@ function calcNPV(flows, r) {
   return flows.reduce((s, cf, t) => s + cf / Math.pow(1 + r, t), 0)
 }
 
+// TIR por bisseção na taxa MENSAL. O fluxo do projeto não é convencional
+// (amortização do financiamento gera uma inversão de sinal perto da entrega),
+// o que fazia o Newton convergir para raízes espúrias em margens finas.
+// Como NPV(0) = soma dos fluxos = resultado final, ancoramos a busca pelo
+// sinal do resultado: projeto lucrativo ⇒ TIR > 0 (cruzamento convencional).
 function calcIRR(flows) {
-  // Try multiple starting points; pick result with smallest |NPV|
-  const starts = [0.005, 0.01, 0.02, 0.03, 0.05]
-  let best = NaN, bestNPV = Infinity
-  for (const s0 of starts) {
-    let rate = s0
-    for (let i = 0; i < 500; i++) {
-      let npv = 0, dnpv = 0
-      for (let t = 0; t < flows.length; t++) {
-        const f = Math.pow(1 + rate, t)
-        npv += flows[t] / f
-        dnpv -= t * flows[t] / (f * (1 + rate))
-      }
-      if (Math.abs(dnpv) < 1e-14) break
-      const nr = rate - npv / dnpv
-      if (!isFinite(nr)) break
-      if (Math.abs(nr - rate) < 1e-12) { rate = nr; break }
-      rate = Math.max(-0.9999, Math.min(5, nr))
-    }
-    let npv0 = flows.reduce((s, cf, t) => s + cf / Math.pow(1 + rate, t), 0)
-    if (Math.abs(npv0) < bestNPV && rate > -0.999) { best = rate; bestNPV = Math.abs(npv0) }
+  const npvAt = r => flows.reduce((s, cf, t) => s + cf / Math.pow(1 + r, t), 0)
+  const npv0 = npvAt(0)
+  let a, b, na, nb, tries = 0
+  if (npv0 >= 0) {
+    a = 0; na = npv0; b = 1.0; nb = npvAt(b)
+    while (nb >= 0 && tries < 80) { b *= 1.5; nb = npvAt(b); tries++ }
+    if (nb >= 0) return NaN
+  } else {
+    b = 0; nb = npv0; a = -0.9; na = npvAt(a)
+    while (na <= 0 && a > -0.999 && tries < 80) { a += (-0.999 - a) * 0.5; na = npvAt(a); tries++ }
+    if (na <= 0) return NaN
   }
-  return isFinite(best) ? Math.pow(1 + best, 12) - 1 : NaN
+  for (let i = 0; i < 200; i++) {
+    const mid = (a + b) / 2
+    const nm = npvAt(mid)
+    if (Math.abs(nm) < 1e-6) { a = mid; b = mid; break }
+    if (na * nm < 0) { b = mid; nb = nm } else { a = mid; na = nm }
+  }
+  const r = (a + b) / 2
+  return r > -0.999 ? Math.pow(1 + r, 12) - 1 : NaN
+}
+
+// Gera a curva de absorção a partir da VSO (velocidade de vendas sobre oferta),
+// em % do VGV por mês, linear a partir do mês de lançamento até esgotar (soma = 1).
+export function absorcaoFromVSO(vso, mesLanc, maxLen = 120) {
+  const f = Math.max(0, (vso || 0) / 100)
+  const a = new Array(maxLen).fill(0)
+  const ini = Math.max(0, mesLanc | 0)
+  if (f <= 0) { a[Math.min(ini, maxLen - 1)] = 1; return a }   // evita laço infinito
+  let acum = 0, m = ini
+  while (acum < 1 - 1e-9 && m < maxLen) {
+    const frac = Math.min(f, 1 - acum)
+    a[m] = frac; acum += frac; m++
+  }
+  return a
 }
 
 // Convert UI % values (e.g. 5) to decimal (0.05)
@@ -319,9 +337,7 @@ export function calcScenario(p, unidades, sc, nome) {
 
 export function calcAll(state) {
   const { premissas: p, unidades, cenarios: c } = state
-  return {
-    otimista: calcScenario(p, unidades, c.otimista, 'Otimista'),
-    base: calcScenario(p, unidades, c.base, 'Base'),
-    pessimista: calcScenario(p, unidades, c.pessimista, 'Pessimista'),
-  }
+  // Caso-base único: a curva de absorção vem da VSO (não mais de um array manual).
+  const base = { ...c.base, absorcao: absorcaoFromVSO(p.vsoBase, p.mesesDesenvolvimento | 0) }
+  return { base: calcScenario(p, unidades, base, 'Base') }
 }
