@@ -11,8 +11,10 @@ function distribuir(arr, total, iniRaw, fimRaw, tipo, defIni, defFim) {
   for (let k = 0; k < n; k++) { const m = ini + k; if (m >= 0 && m < arr.length) arr[m] += total * c[k] }
 }
 
-export function calcVGV(unidades) {
-  return unidades.reduce((s, u) => s + (u.precoBase || 0) * (u.qtd || 1), 0)
+// VGV bruto: agora é uma premissa direta (p.vgv). Mantido como helper para
+// compatibilidade de chamadas.
+export function calcVGV(p) {
+  return (p && p.vgv) || 0
 }
 
 function calcNPV(flows, r) {
@@ -93,7 +95,7 @@ export function absorcaoFromVSO(p, regime = 'base', maxLen = 120) {
 // Convert UI % values (e.g. 5) to decimal (0.05)
 function d(pctVal) { return pctVal / 100 }
 
-export function calcScenario(p, unidades, sc, nome) {
+export function calcScenario(p, sc, nome) {
   const mesLanc = p.mesesDesenvolvimento | 0
   // Início da obra: campo próprio (default = fim do desenvolvimento). A entrega acompanha o fim da obra.
   const obraInicio = Number.isFinite(p.obraInicioMes) ? (p.obraInicioMes | 0) : mesLanc
@@ -103,7 +105,7 @@ export function calcScenario(p, unidades, sc, nome) {
   const lastAbsMonth = abs.reduce((max, v, i) => v > 0 ? i : max, 0)
   const totalM = Math.max(mesEntr + 6, lastAbsMonth + 1)
 
-  const vgvBruto = calcVGV(unidades)
+  const vgvBruto = p.vgv || 0
   const descontoDec = d(sc.desconto)
   const vgvAjustado = vgvBruto * (1 - d(p.permutaFisica)) * (1 + descontoDec)
 
@@ -370,14 +372,14 @@ export function calcScenario(p, unidades, sc, nome) {
 }
 
 export function calcAll(state) {
-  const { premissas: p, unidades, cenarios: c } = state
+  const { premissas: p, cenarios: c } = state
   // Caso-base único, calculado nos 3 regimes de velocidade (a curva de absorção
   // vem das VSO lançamento + pós de cada regime). base alimenta KPIs/tabelas;
   // lenta/rápida alimentam as linhas do gráfico de fluxo acumulado.
   const mk = regime => ({ ...c.base, absorcao: absorcaoFromVSO(p, regime) })
   return {
-    base:   calcScenario(p, unidades, mk('base'),   'Base'),
-    lenta:  calcScenario(p, unidades, mk('lenta'),  'Lenta'),
-    rapida: calcScenario(p, unidades, mk('rapida'), 'Rápida'),
+    base:   calcScenario(p, mk('base'),   'Base'),
+    lenta:  calcScenario(p, mk('lenta'),  'Lenta'),
+    rapida: calcScenario(p, mk('rapida'), 'Rápida'),
   }
 }

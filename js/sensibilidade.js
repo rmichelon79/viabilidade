@@ -17,16 +17,16 @@ export function makeSteps(amp, passo) {
 // Constrói a grade. opts: { precoSteps, custoSteps, vso }.
 // Linhas = custo (ascendente: topo = menor custo = melhor); colunas = preço (ascendente).
 export function buildGrid(state, opts) {
-  const { premissas: p, unidades, cenarios: c } = state
+  const { premissas: p, cenarios: c } = state
   const absor = absorcaoFromVSO(p, opts.regime || 'base')
   const grid = []
   for (const cp of opts.custoSteps) {
     const row = []
-    const pCell = { ...p, custoM2: (p.custoM2 || 0) * (1 + cp / 100) }
     for (const pp of opts.precoSteps) {
-      const unid = unidades.map(u => ({ ...u, precoBase: (u.precoBase || 0) * (1 + pp / 100) }))
+      // preço varia o VGV; custo varia o R$/m² da obra
+      const pCell = { ...p, vgv: (p.vgv || 0) * (1 + pp / 100), custoM2: (p.custoM2 || 0) * (1 + cp / 100) }
       const sc = { ...c.base, absorcao: absor }
-      const r = calcScenario(pCell, unid, sc, 'cell')
+      const r = calcScenario(pCell, sc, 'cell')
       row.push({
         margemVGV: r.margemFinal,
         tir: r.tir,

@@ -1,4 +1,4 @@
-import { DEFAULT_PREMISSAS, DEFAULT_UNIDADES, DEFAULT_CENARIOS } from './defaults.js'
+import { DEFAULT_PREMISSAS, DEFAULT_CENARIOS } from './defaults.js'
 import { SBC as supabase } from './supabase.js'
 
 const KEY = 'viab-state-v1'   // prefixo do cache local; chave real = `${KEY}:${empId}`
@@ -11,7 +11,6 @@ const _listeners = new Set()
 function defaults() {
   return {
     premissas: { ...DEFAULT_PREMISSAS },
-    unidades: DEFAULT_UNIDADES.map(u => ({ ...u })),
     cenarios: {
       base: { ...DEFAULT_CENARIOS.base },
     },
@@ -20,15 +19,19 @@ function defaults() {
 
 function mergeState(src) {
   const prem = { ...DEFAULT_PREMISSAS, ...(src.premissas || {}) }
-  // Migração: estudos antigos tinham um único vsoBase → vira lançamento = pós.
   const sp = src.premissas || {}
+  // Migração: estudos antigos tinham um único vsoBase → vira lançamento = pós.
   if (sp.vsoLancamento === undefined && sp.vsoBase !== undefined) {
     prem.vsoLancamento = sp.vsoBase
     prem.vsoPos = sp.vsoBase
   }
+  // Migração: VGV/área vinham da tabela de unidades (removida) → consolida em premissas.
+  if (sp.vgv === undefined && Array.isArray(src.unidades)) {
+    prem.vgv = src.unidades.reduce((s, u) => s + (u.precoBase || 0) * (u.qtd || 1), 0)
+    prem.areaPrivativa = src.unidades.reduce((s, u) => s + (u.areaPriv || 0) * (u.qtd || 1), 0)
+  }
   return {
     premissas: prem,
-    unidades: Array.isArray(src.unidades) ? src.unidades.map(u => ({ ...u })) : DEFAULT_UNIDADES.map(u => ({ ...u })),
     cenarios: {
       // Caso-base único. Estudos antigos (otimista/pessimista + absorção manual) são
       // migrados para só o base; a absorção agora vem da VSO e o array salvo é ignorado.
@@ -116,7 +119,6 @@ function persist() {
 }
 
 export function setPremissas(partial) { _state.premissas = { ..._state.premissas, ...partial }; persist(); notify() }
-export function setUnidades(unidades) { _state.unidades = unidades; persist(); notify() }
 export function setCenario(key, partial) { _state.cenarios[key] = { ..._state.cenarios[key], ...partial }; persist(); notify() }
 export function setAbsorcao(key, absorcao) { _state.cenarios[key] = { ..._state.cenarios[key], absorcao }; persist(); notify() }
 

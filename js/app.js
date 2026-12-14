@@ -1,8 +1,6 @@
 import { initAuth, logout } from './auth.js'
 import { SBC as supabase } from './supabase.js'
 import { render as renderPremissas } from './pages/premissas.js'
-import { render as renderTabela } from './pages/tabela.js'
-import { render as renderCenarios, destroy as destroyCenarios } from './pages/cenarios.js'
 import { render as renderResultados, destroy as destroyResultados } from './pages/resultados.js'
 import { render as renderFluxo, update as updateFluxo } from './pages/fluxo.js'
 import { subscribe, resetAll, getState, loadState, selectEmpreendimento, getEmpId, getLastEmpId } from './store.js'
@@ -10,8 +8,6 @@ import { getSaved, saveAnalysis, deleteAnalysis, exportJSON, importJSON } from '
 
 const PAGES = {
   premissas:  { render: renderPremissas,  destroy: null },
-  tabela:     { render: renderTabela,     destroy: null },
-  cenarios:   { render: renderCenarios,   destroy: destroyCenarios },
   resultados: { render: renderResultados, destroy: destroyResultados },
   fluxo:      { render: renderFluxo,      destroy: null },
 }
