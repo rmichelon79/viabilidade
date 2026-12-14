@@ -136,6 +136,7 @@ export function render(container) {
   .prem-mini .td-input { width:100%; }
   .prem-card .card-title { display:flex; justify-content:space-between; align-items:baseline; }
   .prem-card .ct-sub { font-weight:400; color:#64748b; font-size:.72rem; letter-spacing:0; text-transform:none; }
+  .prem-note { font-size:.74rem; line-height:1.4; color:#64748b; background:#f6faef; border-left:3px solid #7AA436; border-radius:4px; padding:7px 9px; margin:4px 0 10px; }
   .anchor-bar { display:flex; gap:28px; flex-wrap:wrap; }
   .prem-emp-top { font-size:1.4rem; font-weight:700; color:#22201B; margin-bottom:2px; }
   .obra-total { display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; padding-top:10px; border-top:2px solid #22201B; font-weight:700; font-size:1.05rem; color:#22201B; }
@@ -165,6 +166,7 @@ export function render(container) {
     </div>
     <div class="field-row"><label class="fl">Imposto sobre receita — RET</label><div class="fi-unit"><input class="fi w80" type="number" step="0.01" data-key="impostoRET"><span class="unit">%</span></div></div>
     <div class="field-row"><label class="fl">INCC / correção durante obra (ao mês)</label><div class="fi-unit"><input class="fi w80" type="number" step="0.01" data-key="inccMensal"><span class="unit">%</span></div></div>
+    <p class="prem-note">O INCC corrige <b>os dois lados</b> ao longo da obra: as receitas (parcelas da obra e saldo nas chaves, do mês da venda até o pagamento) e o custo direto + indireto de obra (do mês-base até cada desembolso). A entrada e as unidades vendidas prontas não são corrigidas. O "Custo total de obra" acima é o orçamento a valor de hoje; o custo corrigido (nominal) aparece no fluxo e no parecer.</p>
     <div class="field-row"><label class="fl">Taxa de desconto — VPL (ao ano)</label><div class="fi-unit"><input class="fi w80" type="number" step="0.5" data-key="taxaDescontoAA"><span class="unit">%</span></div></div>
   </div>
 

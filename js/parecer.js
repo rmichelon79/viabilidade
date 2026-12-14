@@ -165,13 +165,19 @@ export function gerarParecer(opts = {}) {
   </table>`
 
   // ── Premissas de custo (detalhado, base = cenário Base) ──
+  const obraCorrigido = res.base.custoDetalhe.cObra.reduce((a, b) => a + b, 0)
   const custoHtml = GROUPS.map(g => {
     const rows = COST_ROWS.map((row, i) => ({ row, i })).filter(x => x.row.group === g.id)
     if (!rows.length) return ''
-    return `<tr class="grp"><td colspan="3">${g.title}</td></tr>` + rows.map(({ row }) => {
+    let html = `<tr class="grp"><td colspan="3">${g.title}</td></tr>` + rows.map(({ row }) => {
       const v = readRow(row, p, A)
       return `<tr><td>${esc(row.desc)}</td><td class="r">${brl(v.global)}</td><td class="r">${pct(v.pctVGV)}</td></tr>`
     }).join('')
+    // No grupo de obra, acrescenta o custo já corrigido pelo INCC (nominal desembolsado).
+    if (g.id === 'obra') {
+      html += `<tr class="corr"><td>Custo de obra corrigido (INCC, nominal)</td><td class="r">${brl(obraCorrigido)}</td><td class="r">${pct(res.base.vgvBruto ? obraCorrigido / res.base.vgvBruto * 100 : 0)}</td></tr>`
+    }
+    return html
   }).join('')
 
   // ── Fluxo de caixa anual (cenário base) ──
@@ -199,6 +205,7 @@ export function gerarParecer(opts = {}) {
   table.t th { background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; color: #475569; }
   table.t td.r, table.t th.r { text-align: right; font-variant-numeric: tabular-nums; }
   tr.grp td { background: #f1f5f9; font-weight: 700; font-size: 11px; text-transform: uppercase; }
+  tr.corr td { background: #f6faef; font-weight: 600; color: #5A7A1F; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   table.t.hm { table-layout: fixed; }
   table.t.hm th.hm, table.t.hm td.hm { text-align: center; padding: 5px 4px; font-variant-numeric: tabular-nums; text-transform: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   table.t.hm th.hm { background: #f1f5f9; color: #475569; font-size: 10px; font-weight: 600; letter-spacing: 0; }
@@ -286,6 +293,7 @@ export function gerarParecer(opts = {}) {
   <table class="t"><thead><tr><th>Item</th><th class="r">Valor global</th><th class="r">% VGV</th></tr></thead>
     <tbody>${custoHtml}</tbody>
   </table>
+  <p class="muted" style="margin:6px 0 0">Os valores são o orçamento a valor da data-base. A linha destacada mostra o custo de obra já corrigido pelo INCC (${pct(p.inccMensal || 0)}/mês), isto é, o desembolso nominal ao longo da obra — base que o fluxo de caixa e os indicadores utilizam. As receitas (parcelas da obra e saldo nas chaves) também são corrigidas pelo INCC até o pagamento.</p>
 
   <h2>Sensibilidade ao risco</h2>
   ${mapaHtml(state, p, { metric: opts.metric || 'margemVGV', regime: opts.regime || 'base' })}
