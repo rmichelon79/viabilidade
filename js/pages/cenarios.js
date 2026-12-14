@@ -16,6 +16,7 @@ export function render(container) {
   .cb-kpi .kpi-mini-label { font-size:.72rem; color:#64748b; }
   .cb-kpi .kpi-mini-val { font-size:1.15rem; font-weight:700; color:#22201B; }
   .cb-note { font-size:.8rem; color:#64748b; margin:0 0 8px; }
+  .obra-total { display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; padding-top:10px; border-top:2px solid #22201B; font-weight:700; font-size:1.05rem; color:#22201B; }
 </style>
 
 <div class="cb-grid">
