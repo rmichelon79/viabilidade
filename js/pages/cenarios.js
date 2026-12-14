@@ -1,5 +1,7 @@
 import { getState, setCenario, setPremissas } from '../store.js'
-import { absorcaoFromVSO } from '../calc.js'
+import { absorcaoFromVSO, vsoRates } from '../calc.js'
+
+const _dec1 = n => (Math.round((n || 0) * 10) / 10)
 
 const ACCENT = '#7AA436'
 
@@ -17,6 +19,16 @@ export function render(container) {
   .cb-kpi .kpi-mini-val { font-size:1.15rem; font-weight:700; color:#22201B; }
   .cb-note { font-size:.8rem; color:#64748b; margin:0 0 8px; }
   .obra-total { display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; padding-top:10px; border-top:2px solid #22201B; font-weight:700; font-size:1.05rem; color:#22201B; }
+  .vso-tab { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .vso-tab th, .vso-tab td { padding:5px 6px; text-align:center; white-space:nowrap; }
+  .vso-tab thead th { font-size:.66rem; color:#64748b; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid #e2e8f0; font-weight:600; }
+  .vso-tab tbody th { text-align:left; font-weight:700; }
+  .vso-tab tbody th.r-base { color:#5A7A1F; }
+  .vso-tab tbody th.r-lenta { color:#dc2626; }
+  .vso-tab tbody th.r-rapida { color:#2563eb; }
+  .vso-tab input { width:52px; text-align:right; padding:3px 5px; border:1px solid #d7d3c7; border-radius:5px; font-size:.85rem; }
+  .vso-tab .unit { color:#94a3b8; font-size:.7rem; margin-left:2px; }
+  .vso-tab .prazo { color:#475569; font-variant-numeric:tabular-nums; }
 </style>
 
 <div class="cb-grid">
@@ -31,14 +43,26 @@ export function render(container) {
 
   <div class="card">
     <div class="card-title">VELOCIDADE DE VENDAS (VSO)</div>
-    <p class="cb-note">Percentual do VGV vendido por mês. Duas fases: no período de lançamento (<span id="cb-durlanc">–</span> meses, definido nas Premissas) e após o lançamento, até esgotar.</p>
-    <div class="field-row"><label class="fl">VSO no lançamento</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" min="0" data-key="vsoLancamento"><span class="unit">%/m</span></div></div>
-    <div class="field-row"><label class="fl">VSO após o lançamento</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" min="0" data-key="vsoPos"><span class="unit">%/m</span></div></div>
-    <div class="cb-kpi">
-      <div><div class="kpi-mini-label">Início das vendas</div><div class="kpi-mini-val" id="cb-ini">–</div></div>
-      <div><div class="kpi-mini-label">Prazo de vendas</div><div class="kpi-mini-val" id="cb-prazo">–</div></div>
-    </div>
-    <div style="margin-top:16px"><canvas id="cb-abs-chart" height="150"></canvas></div>
+    <p class="cb-note">% do VGV vendido por mês, em duas fases: no período de lançamento (<span id="cb-durlanc">–</span> meses, definido nas Premissas) e após o lançamento, até esgotar. Início das vendas: <strong id="cb-ini">–</strong>.</p>
+    <table class="vso-tab">
+      <thead><tr><th></th><th>Lançamento</th><th>Pós-lançamento</th><th>Prazo</th></tr></thead>
+      <tbody>
+        <tr><th class="r-base">Base</th>
+          <td><input type="number" step="0.1" min="0" data-vso="base" data-phase="lanc" data-key="vsoLancamento"><span class="unit">%/m</span></td>
+          <td><input type="number" step="0.1" min="0" data-vso="base" data-phase="pos" data-key="vsoPos"><span class="unit">%/m</span></td>
+          <td class="prazo" id="prazo-base">–</td></tr>
+        <tr><th class="r-lenta">Lenta</th>
+          <td><input type="number" step="0.1" min="0" data-vso="lenta" data-phase="lanc" data-key="vsoLancLenta"><span class="unit">%/m</span></td>
+          <td><input type="number" step="0.1" min="0" data-vso="lenta" data-phase="pos" data-key="vsoPosLenta"><span class="unit">%/m</span></td>
+          <td class="prazo" id="prazo-lenta">–</td></tr>
+        <tr><th class="r-rapida">Rápida</th>
+          <td><input type="number" step="0.1" min="0" data-vso="rapida" data-phase="lanc" data-key="vsoLancRapida"><span class="unit">%/m</span></td>
+          <td><input type="number" step="0.1" min="0" data-vso="rapida" data-phase="pos" data-key="vsoPosRapida"><span class="unit">%/m</span></td>
+          <td class="prazo" id="prazo-rapida">–</td></tr>
+      </tbody>
+    </table>
+    <p class="cb-note" style="margin-top:8px">Lenta e Rápida já vêm derivadas da Base (±<span id="cb-var">20</span>%); edite qualquer célula para fixar um valor próprio. Usadas no mapa de calor e nas linhas do gráfico de fluxo acumulado.</p>
+    <div style="margin-top:12px"><canvas id="cb-abs-chart" height="150"></canvas></div>
   </div>
 </div>
 `
@@ -52,7 +76,7 @@ function populate(container) {
   const base = c.base
   container.querySelectorAll('[data-key]').forEach(el => {
     const k = el.dataset.key
-    if (k === 'vsoLancamento' || k === 'vsoPos') { el.value = p[k] ?? '' }
+    if (el.dataset.vso) { el.value = _dec1(vsoRates(p, el.dataset.vso)[el.dataset.phase]) }  // valor próprio ou derivado da base
     else if (k in base) { el.value = base[k] }
   })
   updateChaves(container)
@@ -61,19 +85,24 @@ function populate(container) {
 }
 
 function bind(container) {
+  // Campos de pagamento: ao vivo (input). Campos de VSO ficam no 'change' (abaixo)
+  // porque gravar a cada tecla + re-popular reescreveria o campo e tiraria o foco.
   container.addEventListener('input', e => {
     const k = e.target.dataset.key
-    if (!k) return
+    if (!k || e.target.dataset.vso) return
     const v = parseFloat(e.target.value) || 0
-    if (k === 'vsoLancamento' || k === 'vsoPos') {
-      setPremissas({ [k]: v })
-      updateVsoKpis(container)
-      renderChart()
-      return
-    }
     setCenario('base', { [k]: v })
     if (k === 'pctEntrada' || k === 'pctObra') updateChaves(container)
     updateTotal(container)
+  })
+  // Campos de VSO: commit ao sair do campo / Enter.
+  container.addEventListener('change', e => {
+    if (!e.target.dataset.vso) return
+    const k = e.target.dataset.key
+    const v = parseFloat(e.target.value) || 0
+    setPremissas({ [k]: v })
+    populate(container)   // re-deriva lenta/rápida que ainda seguem a base
+    renderChart()
   })
 }
 
@@ -98,13 +127,19 @@ function updateTotal(container) {
 function updateVsoKpis(container) {
   const p = getState().premissas
   const ini = p.mesesDesenvolvimento | 0
-  const abs = absorcaoFromVSO(p)
-  const last = abs.reduce((li, v, i) => v > 0 ? i : li, ini)
-  const prazo = Math.max(0, last - ini + 1)
   const set = (id, t) => { const el = container.querySelector('#' + id); if (el) el.textContent = t }
+  const prazoDe = regime => {
+    const abs = absorcaoFromVSO(p, regime)
+    const last = abs.reduce((li, v, i) => v > 0 ? i : li, ini)
+    const prazo = Math.max(0, last - ini + 1)
+    return prazo ? prazo + ' meses' : '—'
+  }
   set('cb-ini', 'Mês ' + ini)
-  set('cb-prazo', prazo ? prazo + ' meses' : '—')
   set('cb-durlanc', Math.max(1, (p.duracaoLancamento || 1) | 0))
+  set('cb-var', _dec1(p.vsoVariacao ?? 20))
+  set('prazo-base',   prazoDe('base'))
+  set('prazo-lenta',  prazoDe('lenta'))
+  set('prazo-rapida', prazoDe('rapida'))
 }
 
 let _chart = null

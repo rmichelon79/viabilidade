@@ -1,6 +1,6 @@
 import { getState, setPremissas } from '../store.js'
 import { calcAll, vsoRates } from '../calc.js'
-import { buildGrid, makeSteps, METRICS, heatColor, regimeScales } from '../sensibilidade.js'
+import { buildGrid, makeSteps, METRICS, heatColor } from '../sensibilidade.js'
 import { gerarParecer } from '../parecer.js'
 import { exportJSON } from '../save.js'
 import { exportFluxoXLS } from '../xlsexport.js'
@@ -177,7 +177,6 @@ function renderHeatmap() {
   const card = document.getElementById('hm-card')
   if (!card) return
   const p = getState().premissas
-  const scales = regimeScales(p)
 
   // Botões de métrica
   const mBox = document.getElementById('hm-metric')
@@ -186,7 +185,7 @@ function renderHeatmap() {
   const rBox = document.getElementById('hm-regime')
   const regLabels = { lenta: 'Lenta', base: 'Base', rapida: 'Rápida' }
   rBox.innerHTML = ['lenta', 'base', 'rapida'].map(k => {
-    const r = vsoRates(p, scales[k])
+    const r = vsoRates(p, k)
     return `<button class="hm-btn ${k === _mapRegime ? 'on' : ''}" data-regime="${k}">${regLabels[k]} <span style="opacity:.7">${_decBR(r.lanc, 1)}/${_decBR(r.pos, 1)}%/m</span></button>`
   }).join('')
   // Piso da métrica ativa
@@ -220,8 +219,7 @@ function drawGrid() {
   const p = state.premissas
   const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
   const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
-  const scale = regimeScales(p)[_mapRegime]
-  const grid = buildGrid(state, { precoSteps, custoSteps, scale })
+  const grid = buildGrid(state, { precoSteps, custoSteps, regime: _mapRegime })
   const met = METRICS.find(m => m.k === _mapMetric)
   const piso = (p[met.piso] || 0) / 100
 
@@ -257,7 +255,7 @@ function hmLeitura(ri, ci) {
   const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
   const tag = isBase ? ' <span style="color:#94a3b8">· caso base</span>' : ''
   const el = document.getElementById('hm-leitura')
-  const r = vsoRates(getState().premissas, regimeScales(getState().premissas)[_mapRegime])
+  const r = vsoRates(getState().premissas, _mapRegime)
   el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO lanç ${_decBR(r.lanc, 1)}%/m · pós ${_decBR(r.pos, 1)}%/m</strong>${tag}`
     + `<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:5px">`
     + `<span>Margem s/ VGV: <strong>${hmFmt(cell.margemVGV)}</strong></span>`
@@ -324,18 +322,34 @@ function retLine(label, v) {
 function renderChartAcum(res) {
   const canvas = document.getElementById('chart-acum')
   if (!canvas) return
-  const maxM = Math.max(...SC.map(k => res[k].totalM))
+  // Inclui as 3 velocidades para o eixo cobrir o cenário mais lento.
+  const CURVES = [
+    { k: 'base',   label: 'Base',   color: '#7AA436', dash: [],    width: 2.5 },
+    { k: 'lenta',  label: 'Lenta',  color: '#dc2626', dash: [6,4], width: 1.8 },
+    { k: 'rapida', label: 'Rápida', color: '#2563eb', dash: [2,3], width: 1.8 },
+  ].filter(c => res[c.k])
+  const maxM = Math.max(...CURVES.map(c => res[c.k].totalM))
   const labels = Array.from({ length: maxM + 1 }, (_, i) => i)
 
   const mesLanc = res.base.mesLanc
   const mesEntr = res.base.mesEntr
 
-  const datasets = SC.map(k => ({
-    label: LABELS[k],
-    data: res[k].fluxoAcum.slice(0, maxM + 1),
-    borderColor: COLORS[k],
+  // Acumulado é plano após o último fluxo; preenche a cauda com o valor final
+  // para a linha não cortar antes do fim do eixo.
+  const padTail = arr => {
+    const out = arr.slice(0, maxM + 1)
+    const last = out.length ? out[out.length - 1] : 0
+    while (out.length <= maxM) out.push(last)
+    return out
+  }
+
+  const datasets = CURVES.map(c => ({
+    label: c.label,
+    data: padTail(res[c.k].fluxoAcum),
+    borderColor: c.color,
     backgroundColor: 'transparent',
-    borderWidth: 2,
+    borderWidth: c.width,
+    borderDash: c.dash,
     pointRadius: 0,
     tension: 0.3,
   }))

@@ -18,7 +18,7 @@ export function makeSteps(amp, passo) {
 // Linhas = custo (ascendente: topo = menor custo = melhor); colunas = preço (ascendente).
 export function buildGrid(state, opts) {
   const { premissas: p, unidades, cenarios: c } = state
-  const absor = absorcaoFromVSO(p, opts.scale ?? 1)
+  const absor = absorcaoFromVSO(p, opts.regime || 'base')
   const grid = []
   for (const cp of opts.custoSteps) {
     const row = []
@@ -48,11 +48,6 @@ export const METRICS = [
   { k: 'margemExp',   label: 'Margem s/ exposição', piso: 'pisoMargemExp' },
 ]
 
-// Fator de escala de cada regime de velocidade (aplica às duas VSO ao mesmo tempo).
-export function regimeScales(p) {
-  const d = (p.vsoVariacao || 0) / 100
-  return { lenta: 1 - d, base: 1, rapida: 1 + d }
-}
 
 // Cor da célula: pivota no piso (vermelho abaixo → âmbar no piso → verde acima).
 // Usada na tela (Resultados) e no parecer PDF, para cores idênticas.

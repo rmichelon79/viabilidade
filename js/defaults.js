@@ -69,7 +69,7 @@ export const DEFAULT_UNIDADES = [
   { id: 'U23', tipologia: '3 Dorms 190m²', qtd: 1, areaPriv: 190, precoBase: 4800848 },
 ]
 
-// Caso-base único. A curva de absorção é gerada da VSO (premissas.vsoBase) em calc.js;
+// Caso-base único. A curva de absorção é gerada das VSO (lançamento + pós) em calc.js;
 // aqui ficam só as condições de pagamento e o desconto/ágio base sobre a tabela.
 export const DEFAULT_CENARIOS = {
   base: {

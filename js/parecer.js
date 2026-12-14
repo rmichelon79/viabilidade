@@ -2,7 +2,7 @@
 import { getState } from './store.js'
 import { calcAll } from './calc.js'
 import { vsoRates } from './calc.js'
-import { buildGrid, makeSteps, METRICS, heatColor, regimeScales } from './sensibilidade.js'
+import { buildGrid, makeSteps, METRICS, heatColor } from './sensibilidade.js'
 import { GROUPS, COST_ROWS, readRow, calcAnchors } from './pages/premissas.js'
 
 const nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
@@ -91,11 +91,10 @@ const CEN = [['base', 'Base']]
 function mapaHtml(state, p, opts) {
   const met = METRICS.find(m => m.k === opts.metric) || METRICS[0]
   const regime = ['lenta', 'base', 'rapida'].includes(opts.regime) ? opts.regime : 'base'
-  const scale = regimeScales(p)[regime]
-  const rVso = vsoRates(p, scale)
+  const rVso = vsoRates(p, regime)
   const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
   const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
-  const grid = buildGrid(state, { precoSteps, custoSteps, scale })
+  const grid = buildGrid(state, { precoSteps, custoSteps, regime })
   const piso = (p[met.piso] || 0) / 100
 
   let min = Infinity, max = -Infinity

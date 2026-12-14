@@ -47,23 +47,28 @@ function calcIRR(flows) {
   return r > -0.999 ? Math.pow(1 + r, 12) - 1 : NaN
 }
 
-// VSO efetiva (% do VGV/mês) de cada fase, aplicando um fator de escala (regimes
-// de velocidade do mapa). Fallback para vsoBase quando as fases não existem
-// (estudos antigos). scale=1 => caso base.
-export function vsoRates(p, scale = 1) {
-  const fb = p.vsoBase
-  const lanc = ((p.vsoLancamento ?? fb) || 0) * scale
-  const pos  = ((p.vsoPos ?? fb) || 0) * scale
-  return { lanc, pos }
+// VSO (% do VGV/mês) de cada fase (lançamento + pós) para um regime de velocidade
+// ('base' | 'lenta' | 'rapida'). A base vem de vsoLancamento/vsoPos (fallback para
+// vsoBase em estudos antigos). Lenta/Rápida usam valores próprios quando definidos
+// (vsoLancLenta/vsoPosLenta, vsoLancRapida/vsoPosRapida); caso contrário são
+// derivados da base por ± vsoVariacao — ou seja, seguem a base automaticamente até
+// o usuário editá-los.
+export function vsoRates(p, regime = 'base') {
+  const baseL = (p.vsoLancamento ?? p.vsoBase) || 0
+  const baseP = (p.vsoPos ?? p.vsoBase) || 0
+  const d = (p.vsoVariacao ?? 20) / 100
+  if (regime === 'lenta')  return { lanc: p.vsoLancLenta  ?? baseL * (1 - d), pos: p.vsoPosLenta  ?? baseP * (1 - d) }
+  if (regime === 'rapida') return { lanc: p.vsoLancRapida ?? baseL * (1 + d), pos: p.vsoPosRapida ?? baseP * (1 + d) }
+  return { lanc: baseL, pos: baseP }
 }
 
 // Gera a curva de absorção a partir de DUAS VSO (% do VGV/mês): uma no período de
 // lançamento (duracaoLancamento meses a partir do lançamento) e outra após, até
 // esgotar. Sobra (fase pós = 0 ou fim do horizonte) é jogada no último mês vendido.
-export function absorcaoFromVSO(p, scale = 1, maxLen = 120) {
+export function absorcaoFromVSO(p, regime = 'base', maxLen = 120) {
   const mesLanc = Math.max(0, p.mesesDesenvolvimento | 0)
   const durLanc = Math.max(1, (p.duracaoLancamento || 1) | 0)
-  const { lanc, pos } = vsoRates(p, scale)
+  const { lanc, pos } = vsoRates(p, regime)
   const vL = Math.max(0, lanc / 100), vP = Math.max(0, pos / 100)
   const a = new Array(maxLen).fill(0)
   const lancFim = mesLanc + durLanc
@@ -360,7 +365,13 @@ export function calcScenario(p, unidades, sc, nome) {
 
 export function calcAll(state) {
   const { premissas: p, unidades, cenarios: c } = state
-  // Caso-base único: a curva de absorção vem das VSO (lançamento + pós).
-  const base = { ...c.base, absorcao: absorcaoFromVSO(p, 1) }
-  return { base: calcScenario(p, unidades, base, 'Base') }
+  // Caso-base único, calculado nos 3 regimes de velocidade (a curva de absorção
+  // vem das VSO lançamento + pós de cada regime). base alimenta KPIs/tabelas;
+  // lenta/rápida alimentam as linhas do gráfico de fluxo acumulado.
+  const mk = regime => ({ ...c.base, absorcao: absorcaoFromVSO(p, regime) })
+  return {
+    base:   calcScenario(p, unidades, mk('base'),   'Base'),
+    lenta:  calcScenario(p, unidades, mk('lenta'),  'Lenta'),
+    rapida: calcScenario(p, unidades, mk('rapida'), 'Rápida'),
+  }
 }
