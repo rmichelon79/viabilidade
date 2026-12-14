@@ -10,7 +10,8 @@ export const DEFAULT_PREMISSAS = {
   projInicioMes: 0, projFimMes: 6, curvaProj: 'linear',       // distribuição dos projetos/alvarás
   legalInicioMes: 0, legalFimMes: 6, curvaLegal: 'linear',    // distribuição de legalização (ITBI + registros)
   mktPctDesenv: 0, mktPctLanc: 50, mktPctManut: 50,           // % do budget de marketing por período (desenvolvimento/lançamento/manutenção)
-  vsoBase: 2.5,          // VSO — velocidade de vendas sobre oferta (% do VGV/mês, linear a partir do lançamento)
+  vsoLancamento: 5,      // VSO no período de lançamento (% do VGV/mês)
+  vsoPos: 2,             // VSO após o lançamento (% do VGV/mês)
   // Mapa de calor de sensibilidade (Resultados)
   mapaAmpPreco: 10, mapaPassoPreco: 5,   // amplitude (±%) e passo (%) do eixo preço
   mapaAmpCusto: 10, mapaPassoCusto: 5,   // amplitude (±%) e passo (%) do eixo custo

@@ -1,6 +1,6 @@
 import { getState, setPremissas } from '../store.js'
-import { calcAll } from '../calc.js'
-import { buildGrid, makeSteps, METRICS, heatColor, regimeVso } from '../sensibilidade.js'
+import { calcAll, vsoRates } from '../calc.js'
+import { buildGrid, makeSteps, METRICS, heatColor, regimeScales } from '../sensibilidade.js'
 import { gerarParecer } from '../parecer.js'
 import { exportJSON } from '../save.js'
 import { exportFluxoXLS } from '../xlsexport.js'
@@ -177,16 +177,18 @@ function renderHeatmap() {
   const card = document.getElementById('hm-card')
   if (!card) return
   const p = getState().premissas
-  const vsos = regimeVso(p)
+  const scales = regimeScales(p)
 
   // Botões de métrica
   const mBox = document.getElementById('hm-metric')
   mBox.innerHTML = METRICS.map(m => `<button class="hm-btn ${m.k === _mapMetric ? 'on' : ''}" data-metric="${m.k}">${m.label}</button>`).join('')
-  // Botões de regime (velocidade)
+  // Botões de regime (velocidade) — mostram a VSO de lançamento / pós de cada regime
   const rBox = document.getElementById('hm-regime')
   const regLabels = { lenta: 'Lenta', base: 'Base', rapida: 'Rápida' }
-  rBox.innerHTML = ['lenta', 'base', 'rapida'].map(k =>
-    `<button class="hm-btn ${k === _mapRegime ? 'on' : ''}" data-regime="${k}">${regLabels[k]} <span style="opacity:.7">${_decBR(vsos[k], 1)}%/m</span></button>`).join('')
+  rBox.innerHTML = ['lenta', 'base', 'rapida'].map(k => {
+    const r = vsoRates(p, scales[k])
+    return `<button class="hm-btn ${k === _mapRegime ? 'on' : ''}" data-regime="${k}">${regLabels[k]} <span style="opacity:.7">${_decBR(r.lanc, 1)}/${_decBR(r.pos, 1)}%/m</span></button>`
+  }).join('')
   // Piso da métrica ativa
   const met = METRICS.find(m => m.k === _mapMetric)
   const nameEl = document.getElementById('hm-piso-name'); if (nameEl) nameEl.textContent = met.label.toLowerCase()
@@ -215,8 +217,8 @@ function drawGrid() {
   const p = state.premissas
   const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
   const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
-  const vso = regimeVso(p)[_mapRegime]
-  const grid = buildGrid(state, { precoSteps, custoSteps, vso })
+  const scale = regimeScales(p)[_mapRegime]
+  const grid = buildGrid(state, { precoSteps, custoSteps, scale })
   const met = METRICS.find(m => m.k === _mapMetric)
   const piso = (p[met.piso] || 0) / 100
 
@@ -252,7 +254,8 @@ function hmLeitura(ri, ci) {
   const isBase = Math.abs(precoSteps[ci]) < 1e-9 && Math.abs(custoSteps[ri]) < 1e-9
   const tag = isBase ? ' <span style="color:#94a3b8">· caso base</span>' : ''
   const el = document.getElementById('hm-leitura')
-  el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO ${_decBR(regimeVso(getState().premissas)[_mapRegime], 1)}%/m</strong>${tag}`
+  const r = vsoRates(getState().premissas, regimeScales(getState().premissas)[_mapRegime])
+  el.innerHTML = `<strong>Preço ${sp(precoSteps[ci])}% · Custo ${sp(custoSteps[ri])}% · VSO lanç ${_decBR(r.lanc, 1)}%/m · pós ${_decBR(r.pos, 1)}%/m</strong>${tag}`
     + `<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:5px">`
     + `<span>Margem s/ VGV: <strong>${hmFmt(cell.margemVGV)}</strong></span>`
     + `<span>TIR: <strong>${hmFmt(cell.tir)}</strong></span>`

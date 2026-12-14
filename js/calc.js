@@ -47,17 +47,40 @@ function calcIRR(flows) {
   return r > -0.999 ? Math.pow(1 + r, 12) - 1 : NaN
 }
 
-// Gera a curva de absorção a partir da VSO (velocidade de vendas sobre oferta),
-// em % do VGV por mês, linear a partir do mês de lançamento até esgotar (soma = 1).
-export function absorcaoFromVSO(vso, mesLanc, maxLen = 120) {
-  const f = Math.max(0, (vso || 0) / 100)
+// VSO efetiva (% do VGV/mês) de cada fase, aplicando um fator de escala (regimes
+// de velocidade do mapa). Fallback para vsoBase quando as fases não existem
+// (estudos antigos). scale=1 => caso base.
+export function vsoRates(p, scale = 1) {
+  const fb = p.vsoBase
+  const lanc = ((p.vsoLancamento ?? fb) || 0) * scale
+  const pos  = ((p.vsoPos ?? fb) || 0) * scale
+  return { lanc, pos }
+}
+
+// Gera a curva de absorção a partir de DUAS VSO (% do VGV/mês): uma no período de
+// lançamento (duracaoLancamento meses a partir do lançamento) e outra após, até
+// esgotar. Sobra (fase pós = 0 ou fim do horizonte) é jogada no último mês vendido.
+export function absorcaoFromVSO(p, scale = 1, maxLen = 120) {
+  const mesLanc = Math.max(0, p.mesesDesenvolvimento | 0)
+  const durLanc = Math.max(1, (p.duracaoLancamento || 1) | 0)
+  const { lanc, pos } = vsoRates(p, scale)
+  const vL = Math.max(0, lanc / 100), vP = Math.max(0, pos / 100)
   const a = new Array(maxLen).fill(0)
-  const ini = Math.max(0, mesLanc | 0)
-  if (f <= 0) { a[Math.min(ini, maxLen - 1)] = 1; return a }   // evita laço infinito
-  let acum = 0, m = ini
-  while (acum < 1 - 1e-9 && m < maxLen) {
-    const frac = Math.min(f, 1 - acum)
-    a[m] = frac; acum += frac; m++
+  const lancFim = mesLanc + durLanc
+  let acum = 0, m = mesLanc
+  // Fase de lançamento
+  while (acum < 1 - 1e-9 && m < lancFim && m < maxLen && vL > 0) {
+    const f = Math.min(vL, 1 - acum); a[m] = f; acum += f; m++
+  }
+  if (m < lancFim) m = lancFim
+  // Fase pós-lançamento
+  while (acum < 1 - 1e-9 && m < maxLen && vP > 0) {
+    const f = Math.min(vP, 1 - acum); a[m] = f; acum += f; m++
+  }
+  // Garante soma = 1 (timing); sobra vai para o último mês com venda
+  if (acum < 1 - 1e-9) {
+    let last = a.reduce((li, v, i) => v > 0 ? i : li, mesLanc)
+    a[Math.min(last, maxLen - 1)] += (1 - acum)
   }
   return a
 }
@@ -337,7 +360,7 @@ export function calcScenario(p, unidades, sc, nome) {
 
 export function calcAll(state) {
   const { premissas: p, unidades, cenarios: c } = state
-  // Caso-base único: a curva de absorção vem da VSO (não mais de um array manual).
-  const base = { ...c.base, absorcao: absorcaoFromVSO(p.vsoBase, p.mesesDesenvolvimento | 0) }
+  // Caso-base único: a curva de absorção vem das VSO (lançamento + pós).
+  const base = { ...c.base, absorcao: absorcaoFromVSO(p, 1) }
   return { base: calcScenario(p, unidades, base, 'Base') }
 }

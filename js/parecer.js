@@ -1,7 +1,8 @@
 // ─── PARECER DE VIABILIDADE — relatório pronto pro comitê (abre em nova aba → PDF) ───
 import { getState } from './store.js'
 import { calcAll } from './calc.js'
-import { buildGrid, makeSteps, METRICS, heatColor, regimeVso } from './sensibilidade.js'
+import { vsoRates } from './calc.js'
+import { buildGrid, makeSteps, METRICS, heatColor, regimeScales } from './sensibilidade.js'
 import { GROUPS, COST_ROWS, readRow, calcAnchors } from './pages/premissas.js'
 
 const nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
@@ -90,10 +91,11 @@ const CEN = [['base', 'Base']]
 function mapaHtml(state, p, opts) {
   const met = METRICS.find(m => m.k === opts.metric) || METRICS[0]
   const regime = ['lenta', 'base', 'rapida'].includes(opts.regime) ? opts.regime : 'base'
-  const vso = regimeVso(p)[regime]
+  const scale = regimeScales(p)[regime]
+  const rVso = vsoRates(p, scale)
   const precoSteps = makeSteps(p.mapaAmpPreco, p.mapaPassoPreco)
   const custoSteps = makeSteps(p.mapaAmpCusto, p.mapaPassoCusto)
-  const grid = buildGrid(state, { precoSteps, custoSteps, vso })
+  const grid = buildGrid(state, { precoSteps, custoSteps, scale })
   const piso = (p[met.piso] || 0) / 100
 
   let min = Infinity, max = -Infinity
@@ -114,7 +116,7 @@ function mapaHtml(state, p, opts) {
     return `<tr><th class="hm">${sp(custoSteps[ri])}%</th>${cells}</tr>`
   }).join('')
 
-  return `<p class="muted" style="margin:0 0 6px">Métrica: <b>${met.label}</b> · Velocidade: VSO ${nf2.format(vso)}%/m (${regLabel}) · Piso: ${nf2.format(p[met.piso] || 0)}% — células abaixo do piso em vermelho, acima em verde. Linhas = custo de obra, colunas = preço de venda (variação % sobre o caso base). Célula destacada = caso base.</p>
+  return `<p class="muted" style="margin:0 0 6px">Métrica: <b>${met.label}</b> · Velocidade (${regLabel}): VSO lanç ${nf2.format(rVso.lanc)}%/m · pós ${nf2.format(rVso.pos)}%/m · Piso: ${nf2.format(p[met.piso] || 0)}% — células abaixo do piso em vermelho, acima em verde. Linhas = custo de obra, colunas = preço de venda (variação % sobre o caso base). Célula destacada = caso base.</p>
   <table class="t hm"><thead><tr><th class="hm">custo \\ preço</th>${headCols}</tr></thead><tbody>${body}</tbody></table>`
 }
 

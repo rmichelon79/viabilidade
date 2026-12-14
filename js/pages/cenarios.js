@@ -30,8 +30,9 @@ export function render(container) {
 
   <div class="card">
     <div class="card-title">VELOCIDADE DE VENDAS (VSO)</div>
-    <p class="cb-note">Percentual do VGV vendido por mês, linear a partir do lançamento até esgotar.</p>
-    <div class="field-row"><label class="fl">VSO — vendas sobre oferta (ao mês)</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" min="0.1" data-key="vsoBase"><span class="unit">%/m</span></div></div>
+    <p class="cb-note">Percentual do VGV vendido por mês. Duas fases: no período de lançamento (<span id="cb-durlanc">–</span> meses, definido nas Premissas) e após o lançamento, até esgotar.</p>
+    <div class="field-row"><label class="fl">VSO no lançamento</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" min="0" data-key="vsoLancamento"><span class="unit">%/m</span></div></div>
+    <div class="field-row"><label class="fl">VSO após o lançamento</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" min="0" data-key="vsoPos"><span class="unit">%/m</span></div></div>
     <div class="cb-kpi">
       <div><div class="kpi-mini-label">Início das vendas</div><div class="kpi-mini-val" id="cb-ini">–</div></div>
       <div><div class="kpi-mini-label">Prazo de vendas</div><div class="kpi-mini-val" id="cb-prazo">–</div></div>
@@ -50,7 +51,7 @@ function populate(container) {
   const base = c.base
   container.querySelectorAll('[data-key]').forEach(el => {
     const k = el.dataset.key
-    if (k === 'vsoBase') { el.value = p.vsoBase ?? '' }
+    if (k === 'vsoLancamento' || k === 'vsoPos') { el.value = p[k] ?? '' }
     else if (k in base) { el.value = base[k] }
   })
   updateChaves(container)
@@ -63,8 +64,8 @@ function bind(container) {
     const k = e.target.dataset.key
     if (!k) return
     const v = parseFloat(e.target.value) || 0
-    if (k === 'vsoBase') {
-      setPremissas({ vsoBase: v })
+    if (k === 'vsoLancamento' || k === 'vsoPos') {
+      setPremissas({ [k]: v })
       updateVsoKpis(container)
       renderChart()
       return
@@ -96,11 +97,13 @@ function updateTotal(container) {
 function updateVsoKpis(container) {
   const p = getState().premissas
   const ini = p.mesesDesenvolvimento | 0
-  const vso = p.vsoBase || 0
-  const prazo = vso > 0 ? Math.ceil(100 / vso) : 0
+  const abs = absorcaoFromVSO(p)
+  const last = abs.reduce((li, v, i) => v > 0 ? i : li, ini)
+  const prazo = Math.max(0, last - ini + 1)
   const set = (id, t) => { const el = container.querySelector('#' + id); if (el) el.textContent = t }
   set('cb-ini', 'Mês ' + ini)
   set('cb-prazo', prazo ? prazo + ' meses' : '—')
+  set('cb-durlanc', Math.max(1, (p.duracaoLancamento || 1) | 0))
 }
 
 let _chart = null
@@ -108,7 +111,7 @@ function renderChart() {
   const canvas = document.getElementById('cb-abs-chart')
   if (!canvas || typeof Chart === 'undefined') return
   const p = getState().premissas
-  const abs = absorcaoFromVSO(p.vsoBase, p.mesesDesenvolvimento | 0)
+  const abs = absorcaoFromVSO(p)
   const last = abs.reduce((li, v, i) => v > 0 ? i : li, 0)
   const maxM = Math.min(abs.length, last + 4)
   const labels = Array.from({ length: maxM }, (_, i) => i)

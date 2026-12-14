@@ -19,8 +19,15 @@ function defaults() {
 }
 
 function mergeState(src) {
+  const prem = { ...DEFAULT_PREMISSAS, ...(src.premissas || {}) }
+  // Migração: estudos antigos tinham um único vsoBase → vira lançamento = pós.
+  const sp = src.premissas || {}
+  if (sp.vsoLancamento === undefined && sp.vsoBase !== undefined) {
+    prem.vsoLancamento = sp.vsoBase
+    prem.vsoPos = sp.vsoBase
+  }
   return {
-    premissas: { ...DEFAULT_PREMISSAS, ...(src.premissas || {}) },
+    premissas: prem,
     unidades: Array.isArray(src.unidades) ? src.unidades.map(u => ({ ...u })) : DEFAULT_UNIDADES.map(u => ({ ...u })),
     cenarios: {
       // Caso-base único. Estudos antigos (otimista/pessimista + absorção manual) são
