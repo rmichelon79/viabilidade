@@ -162,7 +162,7 @@ function renderTable(container) {
 <div class="card" style="overflow:hidden;padding:0">
   <div style="display:flex;gap:0;border-bottom:1px solid #f1f5f9;flex-wrap:wrap">
     ${kpi('Resultado Final',  r.resultFinal, true)}
-    ${kpi('VGV Ajustado',     r.vgvAjustado, false)}
+    ${kpi('VGV Ajust. (INCC)', r.vgvAjustado, false)}
     ${kpi('Total Custos C&D', -r.totalCustos, true)}
     ${kpi('Juros Totais',     -r.jurosTotais, true)}
     ${kpi('Exposição Máx.',   r.exposicao,   true)}

@@ -46,10 +46,9 @@ export const DEFAULT_PREMISSAS = {
 }
 
 // Caso-base único. A curva de absorção é gerada das VSO (lançamento + pós) em calc.js;
-// aqui ficam só as condições de pagamento e o desconto/ágio base sobre a tabela.
+// aqui ficam só as condições de pagamento.
 export const DEFAULT_CENARIOS = {
   base: {
-    desconto: 0,        // % sobre a tabela base (negativo = desconto, positivo = ágio)
     pctEntrada: 10,
     pctObra: 60,
     pctChaves: 30,

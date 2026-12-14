@@ -186,7 +186,6 @@ export function render(container) {
 
   <div class="card">
     <div class="card-title">CONDIÇÕES DE PAGAMENTO</div>
-    <div class="field-row"><label class="fl">Desconto / ágio sobre a tabela base</label><div class="fi-unit"><input class="fi w80" type="number" step="0.1" data-cen="desconto"><span class="unit">%</span></div></div>
     <div class="field-row"><label class="fl">% Entrada (assinatura)</label><div class="fi-unit"><input class="fi w80" type="number" step="1" min="0" max="100" data-cen="pctEntrada"><span class="unit">%</span></div></div>
     <div class="field-row"><label class="fl">% Durante obra (parcelas)</label><div class="fi-unit"><input class="fi w80" type="number" step="1" min="0" max="100" data-cen="pctObra"><span class="unit">%</span></div></div>
     <div class="field-row"><label class="fl">% Saldo nas chaves</label><div class="fi-unit"><input class="fi w80" type="number" data-cen="pctChaves" readonly style="background:#f8fafc;color:#64748b"><span class="unit">%</span></div></div>

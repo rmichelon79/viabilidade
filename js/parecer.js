@@ -134,7 +134,8 @@ export function gerarParecer(opts = {}) {
   // ── Indicadores (caso base) ──
   const indLinhas = [
     ['VGV bruto', c => brl(c.vgvBruto)],
-    ['VGV ajustado', c => brl(c.vgvAjustado)],
+    ['VGV líquido de permuta', c => brl(c.vgvLiquidoPermuta)],
+    ['VGV ajustado (c/ INCC)', c => brl(c.vgvAjustado)],
     ['Receita líquida', c => brl(c.recLiqTotal)],
     ['Custos totais', c => brl(c.totalCustos)],
     ['Resultado operacional', c => brl(c.resultOp)],
@@ -159,7 +160,7 @@ export function gerarParecer(opts = {}) {
   const cenPrem = `<table class="t">
     <thead><tr><th>Premissa do cenário</th>${CEN.map(([, l]) => `<th class="r">${l}</th>`).join('')}</tr></thead>
     <tbody>
-      ${[['Deconto/ágio s/ preço', 'desconto'], ['Entrada', 'pctEntrada'], ['Durante a obra', 'pctObra'], ['Nas chaves', 'pctChaves']]
+      ${[['Entrada', 'pctEntrada'], ['Durante a obra', 'pctObra'], ['Nas chaves', 'pctChaves']]
       .map(([nome, key]) => `<tr><td>${nome}</td>${CEN.map(([k]) => `<td class="r">${pct(state.cenarios[k][key] || 0)}</td>`).join('')}</tr>`).join('')}
     </tbody>
   </table>`
@@ -253,7 +254,7 @@ export function gerarParecer(opts = {}) {
     <div class="kpi"><div class="l">Exposição máx. de caixa</div><div class="v">${brl(res.base.exposicao)}</div></div>
   </div>
   <div class="kpis avoid">
-    <div class="kpi"><div class="l">Resultado s/ VGV aj.</div><div class="v">${retStr(res.base.resultFinal, res.base.vgvAjustado)}</div></div>
+    <div class="kpi"><div class="l">Resultado s/ VGV líq. permuta</div><div class="v">${retStr(res.base.resultFinal, res.base.vgvLiquidoPermuta)}</div></div>
     <div class="kpi"><div class="l">Resultado s/ custo</div><div class="v">${retStr(res.base.resultFinal, res.base.totalCustos)}</div></div>
     <div class="kpi"><div class="l">Resultado s/ exposição máx.</div><div class="v">${retStr(res.base.resultFinal, res.base.exposicao)}</div></div>
   </div>

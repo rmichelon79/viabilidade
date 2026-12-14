@@ -19,8 +19,8 @@ export function exportFluxoXLS(state, results) {
     // Receitas
     ['RECEITAS', ''],
     ['VGV Bruto (R$)',              base.vgvBruto],
-    ['VGV Ajustado (R$)',           base.vgvAjustado],
-    ['Receita Bruta (R$)',          base.receitaBruta],
+    ['VGV Líquido de Permuta (R$)', base.vgvLiquidoPermuta],
+    ['VGV Ajustado — c/ INCC (R$)', base.vgvAjustado],
     ['(-) Permuta Financeira (R$)', base.permutaTotal],
     ['(-) Impostos s/ Receita (R$)',base.impostosTotal],
     ['Receita Líquida (R$)',        base.recLiqTotal],

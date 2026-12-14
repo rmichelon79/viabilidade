@@ -110,9 +110,9 @@ function renderResults(container) {
     </thead>
     <tbody>
       ${section('RECEITAS')}
-      ${row('VGV Ajustado (R$)',            SC.map(k => brl(res[k].vgvAjustado)))}
-      ${row('VGV Bruto Base (R$)',          SC.map(k => brl(res[k].vgvBruto)))}
-      ${row('Receita Bruta Recebida (R$)',  SC.map(k => brl(res[k].receitaBruta)))}
+      ${row('VGV Bruto (R$)',                 SC.map(k => brl(res[k].vgvBruto)))}
+      ${row('VGV Líquido de Permuta (R$)',    SC.map(k => brl(res[k].vgvLiquidoPermuta)))}
+      ${row('VGV Ajustado — c/ INCC (R$)',    SC.map(k => brl(res[k].vgvAjustado)))}
       ${row('(−) Permuta Financeira (R$)',  SC.map(k => brlN(res[k].permutaTotal)))}
       ${row('(−) Impostos sobre Receita (R$)', SC.map(k => brlN(res[k].impostosTotal)))}
       ${rowHL('Receita Líquida (R$)',        SC.map(k => brl(res[k].recLiqTotal)))}
@@ -129,7 +129,7 @@ function renderResults(container) {
       ${rowHL('Custo Líquido do Financiamento (R$)', SC.map(k => brlC(res[k].custoLiqFinanc)))}
       ${section('RESULTADO FINAL')}
       ${rowHL('Resultado Final do Projeto (R$)', SC.map(k => brlC(res[k].resultFinal)))}
-      ${row('Resultado s/ VGV Ajustado (%)',     SC.map(k => pct(res[k].margemAjustado)))}
+      ${row('Resultado s/ VGV Líq. Permuta (%)', SC.map(k => pct(res[k].margemAjustado)))}
       ${row('Resultado s/ VGV Bruto (%)',        SC.map(k => pct(res[k].margemFinal)))}
       ${row('Resultado s/ Custo Total (%)',      SC.map(k => retStr(res[k].resultFinal, res[k].totalCustos)))}
       ${row('Resultado s/ Exposição Máx. (%)',   SC.map(k => retStr(res[k].resultFinal, Math.abs(res[k].exposicao))))}
@@ -270,16 +270,16 @@ function hmLeitura(ri, ci) {
 function kpiCard(k, r) {
   const tirOk = isFinite(r.tir) && r.tir > 0
   const vplOk = r.vpl > 0
-  const retVGV   = retRatio(r.resultFinal, r.vgvAjustado)
+  const retVGV   = retRatio(r.resultFinal, r.vgvLiquidoPermuta)
   const retCusto = retRatio(r.resultFinal, r.totalCustos)
   const retExp   = retRatio(r.resultFinal, Math.abs(r.exposicao))
   return `
 <div class="kpi-card" style="border-top:4px solid ${COLORS[k]}">
   <div class="kpi-scenario" style="color:${COLORS[k]}">${LABELS[k]}</div>
   <div class="kpi-block">
-    <div class="kpi-label">VGV Ajustado</div>
+    <div class="kpi-label">VGV Ajustado <span style="font-weight:400;opacity:.7">(c/ INCC)</span></div>
     <div class="kpi-value">${brlM(r.vgvAjustado)}</div>
-    <div style="font-size:0.68rem;color:#94a3b8;margin-top:1px">Bruto: ${brlM(r.vgvBruto)}</div>
+    <div style="font-size:0.68rem;color:#94a3b8;margin-top:1px">Bruto: ${brlM(r.vgvBruto)} · Líq. permuta: ${brlM(r.vgvLiquidoPermuta)}</div>
   </div>
   <div class="kpi-block">
     <div class="kpi-label">Resultado Final</div>
@@ -288,7 +288,7 @@ function kpiCard(k, r) {
   <div class="kpi-block">
     <div class="kpi-label">Resultado sobre</div>
     <div style="display:flex;flex-direction:column;gap:2px;margin-top:3px">
-      ${retLine('VGV Aj.', retVGV)}
+      ${retLine('VGV líq.perm.', retVGV)}
       ${retLine('Custo', retCusto)}
       ${retLine('Exposição máx.', retExp)}
     </div>

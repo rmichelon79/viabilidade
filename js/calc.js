@@ -106,8 +106,9 @@ export function calcScenario(p, sc, nome) {
   const totalM = Math.max(mesEntr + 6, lastAbsMonth + 1)
 
   const vgvBruto = p.vgv || 0
-  const descontoDec = d(sc.desconto)
-  const vgvAjustado = vgvBruto * (1 - d(p.permutaFisica)) * (1 + descontoDec)
+  // VGV líquido de permuta = VGV bruto menos a permuta física (unidades entregues
+  // ao terreno). É a base de receita e dos custos atrelados à venda.
+  const vgvLiquidoPermuta = vgvBruto * (1 - d(p.permutaFisica))
 
   const tjm = Math.pow(1 + d(p.taxaJurosAA), 1 / 12) - 1
   const tdm = Math.pow(1 + d(p.taxaDescontoAA), 1 / 12) - 1
@@ -126,7 +127,7 @@ export function calcScenario(p, sc, nome) {
   for (let ts = 0; ts <= totalM; ts++) {
     const frac = abs[ts] || 0
     if (!frac) continue
-    const vv = vgvAjustado * frac
+    const vv = vgvLiquidoPermuta * frac
 
     if (ts >= mesEntr) {
       recBruta[ts] += vv
@@ -213,21 +214,21 @@ export function calcScenario(p, sc, nome) {
   }
 
   // C10 Comissões e C11 Gestão Comercial: proporcionais à absorção
-  // Base = vgvAjustado (incidem sobre o preço efetivo de venda, que varia por cenário)
-  const totComissoes = vgvAjustado * d(p.comissoes)
-  const totGestCom   = vgvAjustado * d(p.gestaoComercial)
+  // Base = vgvLiquidoPermuta (incidem sobre o preço efetivo de venda)
+  const totComissoes = vgvLiquidoPermuta * d(p.comissoes)
+  const totGestCom   = vgvLiquidoPermuta * d(p.gestaoComercial)
   for (let t = 0; t <= totalM; t++) {
     const f = abs[t] || 0
     cComissoes[t] = totComissoes * f
     cGestCom[t]   = totGestCom   * f
   }
 
-  // C12 Marketing: base = vgvAjustado (budget atrelado ao valor efetivo de vendas).
+  // C12 Marketing: base = vgvLiquidoPermuta (budget atrelado ao valor efetivo de vendas).
   // Budget dividido em 3 períodos parametrizáveis por % (desenvolvimento / lançamento / manutenção):
   //  - Desenvolvimento: meses [0, mesLanc-1]        → uniforme (pré-lançamento)
   //  - Lançamento:      meses [mesLanc, lancFim-1]  → uniforme (pico de campanha)
   //  - Manutenção:      meses [lancFim, totalM]     → proporcional à absorção (sustentação)
-  const totMarketing = vgvAjustado * d(p.marketing)
+  const totMarketing = vgvLiquidoPermuta * d(p.marketing)
   const durLancPrem  = Math.max(1, (p.duracaoLancamento || 1) | 0)
   const lancFim      = mesLanc + durLancPrem   // primeiro mês de manutenção
 
@@ -269,8 +270,8 @@ export function calcScenario(p, sc, nome) {
     }
   }
 
-  // C13 Gestão ADM: base = vgvAjustado (honorário sobre receita efetiva)
-  const gestaoTotal = vgvAjustado * d(p.gestaoAdm)
+  // C13 Gestão ADM: base = vgvLiquidoPermuta (honorário sobre receita efetiva)
+  const gestaoTotal = vgvLiquidoPermuta * d(p.gestaoAdm)
   for (let t = 0; t <= totalM; t++) cAdm[t] = gestaoTotal / (totalM + 1)
 
   // Soma total de custos
@@ -354,7 +355,9 @@ export function calcScenario(p, sc, nome) {
 
   return {
     nome,
-    vgvBruto, vgvAjustado,
+    vgvBruto,
+    vgvLiquidoPermuta,
+    vgvAjustado: recBrutaTotal,          // VGV ajustado = receita bruta já corrigida pelo INCC
     receitaBruta: recBrutaTotal,
     permutaTotal, impostosTotal, recLiqTotal,
     totalCustos, resultOp, margemVGV, margemRec,
@@ -362,7 +365,7 @@ export function calcScenario(p, sc, nome) {
     custoLiqFinanc,
     resultFinal,
     margemFinal: vgvBruto > 0 ? resultFinal / vgvBruto : 0,
-    margemAjustado: vgvAjustado > 0 ? resultFinal / vgvAjustado : 0,
+    margemAjustado: vgvLiquidoPermuta > 0 ? resultFinal / vgvLiquidoPermuta : 0,  // sobre o VGV líquido de permuta
     vpl, tir, exposicao, mesExposicao,
     mesLanc, mesEntr, totalM,
     fluxo, fluxoAcum,
