@@ -201,7 +201,10 @@ function renderHeatmap() {
       const mb = e.target.closest('[data-metric]'); if (mb) { _mapMetric = mb.dataset.metric; renderHeatmap(); return }
       const rb = e.target.closest('[data-regime]'); if (rb) { _mapRegime = rb.dataset.regime; renderHeatmap(); return }
     })
-    card.addEventListener('input', e => {
+    // 'change' (não 'input'): gravar a cada tecla dispara o subscribe do app.js
+    // que re-renderiza a página inteira e faz o campo perder o foco — impedindo
+    // digitar o 2º dígito. Commit ao sair do campo / Enter.
+    card.addEventListener('change', e => {
       if (e.target.id === 'hm-piso') { const m = METRICS.find(x => x.k === _mapMetric); setPremissas({ [m.piso]: parseFloat(e.target.value) || 0 }); drawGrid(); return }
       if (e.target.dataset.mk) { setPremissas({ [e.target.dataset.mk]: parseFloat(e.target.value) || 0 }); drawGrid(); return }
     })
