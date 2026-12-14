@@ -118,6 +118,9 @@ export function calcScenario(p, unidades, sc, nome) {
   // === RECEITA BRUTA MENSAL ===
   const recBruta = new Array(totalM + 1).fill(0)
 
+  // O INCC corrige monetariamente o saldo devedor DURANTE a obra: a entrada (no
+  // ato) não corrige; as parcelas da obra e o saldo nas chaves corrigem do mês da
+  // venda até o pagamento. Unidade vendida pronta (após a entrega) é à vista.
   for (let ts = 0; ts <= totalM; ts++) {
     const frac = abs[ts] || 0
     if (!frac) continue
@@ -126,34 +129,34 @@ export function calcScenario(p, unidades, sc, nome) {
     if (ts >= mesEntr) {
       recBruta[ts] += vv
     } else {
-      recBruta[ts] += vv * pctE
+      recBruta[ts] += vv * pctE                         // entrada: sem correção
       const mr = mesEntr - ts - 1
       if (mr > 0) {
         const parc = (vv * pctO) / mr
         for (let t = ts + 1; t < mesEntr && t <= totalM; t++) {
-          recBruta[t] += parc * Math.pow(1 + incc, t - ts)
+          recBruta[t] += parc * Math.pow(1 + incc, t - ts)   // parcelas da obra corrigidas
         }
       } else {
         recBruta[ts] += vv * pctO
       }
-      if (mesEntr <= totalM) recBruta[mesEntr] += vv * pctC
+      if (mesEntr <= totalM) recBruta[mesEntr] += vv * pctC * Math.pow(1 + incc, mesEntr - ts)  // chaves: corrigido até a entrega
     }
   }
 
-  // Totals: use vgvAjustado as canonical total (INCC sem efeito no total)
   const perm = d(p.permutaFinanceira)
   const ret = d(p.impostoRET)
-  const recBrutaTotal = vgvAjustado
+  // Receita bruta efetiva = soma mensal JÁ corrigida pelo INCC (o índice aumenta
+  // o total nominal recebido; antes era renormalizado para o VGV ajustado).
+  const recBrutaTotal = recBruta.reduce((a, b) => a + b, 0)
   // Permuta financeira incide sobre o VGV BRUTO (valor cheio), não sobre o ajustado.
   const permutaTotal = vgvBruto * perm
-  const impostosTotal = recBrutaTotal * ret
+  const impostosTotal = recBrutaTotal * ret          // RET sobre a receita efetiva
   const recLiqTotal = recBrutaTotal - permutaTotal - impostosTotal
 
-  // Monthly net receipts (scaled to canonical total to avoid INCC drift)
-  const rawTotal = recBruta.reduce((a, b) => a + b, 0)
-  const scale = rawTotal > 0 ? recBrutaTotal / rawTotal : 1
+  // Receita líquida mensal: proporção líquida aplicada à receita bruta mensal
+  // (sem renormalização — o INCC flui para o total).
   const fracLiq = recBrutaTotal > 0 ? recLiqTotal / recBrutaTotal : 0
-  const recLiqMensal = recBruta.map(r => r * scale * fracLiq)
+  const recLiqMensal = recBruta.map(r => r * fracLiq)
 
   // === CUSTOS MENSAIS ===
   const z = () => new Array(totalM + 1).fill(0)
@@ -199,10 +202,12 @@ export function calcScenario(p, unidades, sc, nome) {
     if (m <= totalM) cSeguros[m] = segurosTotal * curve[t]
   }
 
-  // C08+C09 Custo direto + indireto: S-curve over construction
+  // C08+C09 Custo direto + indireto: S-curve over construction, corrigido pelo
+  // INCC do mês-base (0) até o mês do desembolso — o orçamento (custoM2) está a
+  // valor de hoje; o custo nominal cresce com o índice ao longo da obra.
   for (let t = 0; t < p.prazoObra; t++) {
     const m = obraInicio + t
-    if (m <= totalM) cObra[m] = (custoDireto + custoIndir) * curve[t]
+    if (m <= totalM) cObra[m] = (custoDireto + custoIndir) * curve[t] * Math.pow(1 + incc, m)
   }
 
   // C10 Comissões e C11 Gestão Comercial: proporcionais à absorção
@@ -278,8 +283,9 @@ export function calcScenario(p, unidades, sc, nome) {
   const margemRec = recLiqTotal > 0 ? resultOp / recLiqTotal : 0
 
   // === FINANCIAMENTO ===
-  // Base = custo TOTAL de obra (direto + indireto), igual à linha cObra (C08+C09).
-  const custoObraTotal  = custoDireto + custoIndir
+  // Base = custo TOTAL de obra já corrigido pelo INCC (soma da linha cObra,
+  // C08+C09) — o financiamento cobre a % do custo nominal efetivo da obra.
+  const custoObraTotal  = cObra.reduce((a, b) => a + b, 0)
   const volumeFinanc    = custoObraTotal * d(p.financiamentoPct)
   // Desembolsos seguem a CurvaS a partir do mês de início do financiamento
   // (mínimo = mesLanc, pois obra só começa no lançamento)
