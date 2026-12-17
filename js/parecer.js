@@ -180,6 +180,9 @@ export function gerarParecer(opts = {}) {
     }
     return html
   }).join('')
+    // Total que entra no fluxo de caixa: usa a obra corrigida (INCC) e NÃO inclui as
+    // permutas (física reduz o VGV; financeira é abatida da receita). Fecha com "Custos totais".
+    + `<tr class="tot"><td>Total de custos (base do fluxo de caixa)</td><td class="r">${brl(res.base.totalCustos)}</td><td class="r">${pct(res.base.vgvBruto ? res.base.totalCustos / res.base.vgvBruto * 100 : 0)}</td></tr>`
 
   // ── Fluxo de caixa anual (cenário base) ──
   const anos = fluxoAnual(p, res.base)
@@ -207,6 +210,7 @@ export function gerarParecer(opts = {}) {
   table.t td.r, table.t th.r { text-align: right; font-variant-numeric: tabular-nums; }
   tr.grp td { background: #f1f5f9; font-weight: 700; font-size: 11px; text-transform: uppercase; }
   tr.corr td { background: #f6faef; font-weight: 600; color: #5A7A1F; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  tr.tot td { border-top: 2px solid #22201B; font-weight: 700; color: #22201B; }
   table.t.hm { table-layout: fixed; }
   table.t.hm th.hm, table.t.hm td.hm { text-align: center; padding: 5px 4px; font-variant-numeric: tabular-nums; text-transform: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   table.t.hm th.hm { background: #f1f5f9; color: #475569; font-size: 10px; font-weight: 600; letter-spacing: 0; }
@@ -293,7 +297,7 @@ export function gerarParecer(opts = {}) {
   <table class="t"><thead><tr><th>Item</th><th class="r">Valor global</th><th class="r">% VGV</th></tr></thead>
     <tbody>${custoHtml}</tbody>
   </table>
-  <p class="muted" style="margin:6px 0 0">Os valores são o orçamento a valor da data-base. A linha destacada mostra o custo de obra já corrigido pelo INCC (${pct(p.inccMensal || 0)}/mês), isto é, o desembolso nominal ao longo da obra — base que o fluxo de caixa e os indicadores utilizam. As receitas (parcelas da obra e saldo nas chaves) também são corrigidas pelo INCC até o pagamento.</p>
+  <p class="muted" style="margin:6px 0 0">Os valores são o orçamento a valor da data-base. A linha destacada mostra o custo de obra já corrigido pelo INCC (${pct(p.inccMensal || 0)}/mês), isto é, o desembolso nominal ao longo da obra — base que o fluxo de caixa e os indicadores utilizam. As receitas (parcelas da obra e saldo nas chaves) também são corrigidas pelo INCC até o pagamento. O <b>Total de custos</b> é a base que entra no fluxo: usa a obra corrigida (INCC) e <b>não</b> inclui as permutas (a física reduz o VGV; a financeira é abatida da receita) — por isso elas aparecem acima apenas como referência.</p>
 
   <h2>Sensibilidade ao risco</h2>
   ${mapaHtml(state, p, { metric: opts.metric || 'margemVGV', regime: opts.regime || 'base' })}

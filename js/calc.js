@@ -103,7 +103,12 @@ export function calcScenario(p, sc, nome) {
   // Extend totalM to cover all absorption months (pessimista may sell post-delivery)
   const abs = sc.absorcao || []
   const lastAbsMonth = abs.reduce((max, v, i) => v > 0 ? i : max, 0)
-  const totalM = Math.max(mesEntr + 6, lastAbsMonth + 1)
+  // ...e também as janelas de custos de incorporação/legalização, para que nenhum
+  // desembolso caia além do horizonte e seja descartado por distribuir() (soma do
+  // fluxo < valor de tabela). Janela ausente cai no default (fim do desenvolvimento).
+  const projFim  = Number.isFinite(p.projFimMes)  ? (p.projFimMes  | 0) : mesLanc
+  const legalFim = Number.isFinite(p.legalFimMes) ? (p.legalFimMes | 0) : mesLanc
+  const totalM = Math.max(mesEntr + 6, lastAbsMonth + 1, projFim, legalFim)
 
   const vgvBruto = p.vgv || 0
   // VGV líquido de permuta = VGV bruto menos a permuta física (unidades entregues
