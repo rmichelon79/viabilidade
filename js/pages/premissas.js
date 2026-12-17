@@ -12,6 +12,14 @@ export function calcAnchors(p) {
 
 const _dec1 = n => (Math.round((n || 0) * 10) / 10)
 
+// Nº de meses de IPTU: do mês 0 até a entrega (inclusive), idêntico ao que o
+// fluxo acumula em calc.js (IPTU incide até mesEntr = obraInício + prazoObra).
+// Usa o início real da obra (obraInicioMes), não o fim do desenvolvimento.
+export function iptuMeses(p) {
+  const obraInicio = Number.isFinite(p.obraInicioMes) ? (p.obraInicioMes | 0) : (p.mesesDesenvolvimento | 0)
+  return obraInicio + (p.prazoObra | 0) + 1
+}
+
 // Grupos na ordem de apresentação pedida.
 export const GROUPS = [
   { id: 'terreno',   title: 'PERMUTA E CUSTOS DO TERRENO' },
@@ -57,7 +65,7 @@ export function readRow(row, p, A) {
     return { global, pctVGV, pctCO: safe(global, A.CO) * 100 }
   }
   if (row.kind === 'iptu') {
-    const meses = (p.mesesDesenvolvimento | 0) + (p.prazoObra | 0) + 1
+    const meses = iptuMeses(p)
     const global = A.VGV * (p.iptuAnual || 0) / 100 * meses / 12
     return { global, pctVGV: safe(global, A.VGV) * 100, pctCO: safe(global, A.CO) * 100 }
   }
@@ -77,7 +85,7 @@ export function writeRow(row, col, val, p, A) {
     if (col === 'global') return { [row.key]: safe(v, A.VGV) * 100 }
     if (col === 'pctCO')  return { [row.key]: safe(v / 100 * A.CO, A.VGV) * 100 }
   } else if (row.kind === 'iptu') {
-    const meses = (p.mesesDesenvolvimento | 0) + (p.prazoObra | 0) + 1
+    const meses = iptuMeses(p)
     const fator = A.VGV * meses / 12   // global = iptuAnual/100 * fator
     if (col === 'global') return { iptuAnual: safe(v, fator) * 100 }
     if (col === 'pctVGV') return { iptuAnual: safe(v / 100 * A.VGV, fator) * 100 }
