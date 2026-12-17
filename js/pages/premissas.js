@@ -182,6 +182,10 @@ export function render(container) {
     <div class="field-row"><label class="fl">INCC / correção durante obra (ao mês)</label><div class="fi-unit"><input class="fi w80" type="number" step="0.01" data-key="inccMensal"><span class="unit">%</span></div></div>
     <p class="prem-note">O INCC corrige <b>os dois lados</b> ao longo da obra: as receitas (parcelas da obra e saldo nas chaves, do mês da venda até o pagamento) e o custo direto + indireto de obra (do mês-base até cada desembolso). A entrada e as unidades vendidas prontas não são corrigidas. O "Custo total de obra" acima é o orçamento a valor de hoje; o custo corrigido (nominal) aparece no fluxo e no parecer.</p>
     <div class="field-row"><label class="fl">Taxa de desconto — VPL (ao ano)</label><div class="fi-unit"><input class="fi w80" type="number" step="0.5" data-key="taxaDescontoAA"><span class="unit">%</span></div></div>
+    <p class="prem-note"><b>Bases de VGV usadas no modelo:</b><br>
+    • <b>VGV bruto</b> (valor cheio de tabela, acima) → base da <b>margem</b> (operacional e final) e da <b>permuta financeira</b> do terreno.<br>
+    • <b>VGV líquido de permuta</b> (bruto − permuta física) → base dos <b>custos atrelados à venda</b>: comissões, equipe comercial, marketing e gestão/adm.<br>
+    • <b>VGV ajustado</b> (líquido de permuta já corrigido pelo INCC = receita bruta efetiva recebida) → base do <b>imposto RET</b>.</p>
   </div>
 
   <div class="card">
