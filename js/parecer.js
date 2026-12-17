@@ -254,7 +254,6 @@ export function gerarParecer(opts = {}) {
     <div class="kpi"><div class="l">Exposição máx. de caixa</div><div class="v">${brl(res.base.exposicao)}</div></div>
   </div>
   <div class="kpis avoid">
-    <div class="kpi"><div class="l">Resultado s/ VGV líq. permuta</div><div class="v">${retStr(res.base.resultFinal, res.base.vgvLiquidoPermuta)}</div></div>
     <div class="kpi"><div class="l">Resultado s/ custo</div><div class="v">${retStr(res.base.resultFinal, res.base.totalCustos)}</div></div>
     <div class="kpi"><div class="l">Resultado s/ exposição máx.</div><div class="v">${retStr(res.base.resultFinal, res.base.exposicao)}</div></div>
   </div>

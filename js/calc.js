@@ -282,7 +282,8 @@ export function calcScenario(p, sc, nome) {
 
   const totalCustos = custos.reduce((a, b) => a + b, 0)
   const resultOp = recLiqTotal - totalCustos
-  const margemVGV = vgvBruto > 0 ? resultOp / vgvBruto : 0
+  // Margem sobre o VGV líquido de permuta (mesma base dos custos atrelados à venda)
+  const margemVGV = vgvLiquidoPermuta > 0 ? resultOp / vgvLiquidoPermuta : 0
   const margemRec = recLiqTotal > 0 ? resultOp / recLiqTotal : 0
 
   // === FINANCIAMENTO ===
@@ -364,8 +365,8 @@ export function calcScenario(p, sc, nome) {
     desembolsosTotal, jurosTotais, amortTotal,
     custoLiqFinanc,
     resultFinal,
-    margemFinal: vgvBruto > 0 ? resultFinal / vgvBruto : 0,
-    margemAjustado: vgvLiquidoPermuta > 0 ? resultFinal / vgvLiquidoPermuta : 0,  // sobre o VGV líquido de permuta
+    // Margem final sobre o VGV líquido de permuta (mesma base da margem operacional e dos custos)
+    margemFinal: vgvLiquidoPermuta > 0 ? resultFinal / vgvLiquidoPermuta : 0,
     vpl, tir, exposicao, mesExposicao,
     mesLanc, mesEntr, totalM,
     fluxo, fluxoAcum,

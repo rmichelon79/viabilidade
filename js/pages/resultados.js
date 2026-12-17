@@ -120,7 +120,7 @@ function renderResults(container) {
       ${row('(−) Total Custos e Despesas C&D (R$)', SC.map(k => brlN(res[k].totalCustos)))}
       ${section('RESULTADO OPERACIONAL')}
       ${rowHL('Resultado Operacional (R$)', SC.map(k => brlC(res[k].resultOp)))}
-      ${row('Margem s/ VGV Bruto (%)',       SC.map(k => pct(res[k].margemVGV)))}
+      ${row('Margem s/ VGV Líq. Permuta (%)', SC.map(k => pct(res[k].margemVGV)))}
       ${row('Margem s/ Receita Líquida (%)', SC.map(k => pct(res[k].margemRec)))}
       ${section('FINANCIAMENTO BANCÁRIO')}
       ${row('(+) Desembolsos Recebidos (R$)',      SC.map(k => brl(res[k].desembolsosTotal)))}
@@ -129,8 +129,7 @@ function renderResults(container) {
       ${rowHL('Custo Líquido do Financiamento (R$)', SC.map(k => brlC(res[k].custoLiqFinanc)))}
       ${section('RESULTADO FINAL')}
       ${rowHL('Resultado Final do Projeto (R$)', SC.map(k => brlC(res[k].resultFinal)))}
-      ${row('Resultado s/ VGV Líq. Permuta (%)', SC.map(k => pct(res[k].margemAjustado)))}
-      ${row('Resultado s/ VGV Bruto (%)',        SC.map(k => pct(res[k].margemFinal)))}
+      ${row('Resultado s/ VGV Líq. Permuta (%)', SC.map(k => pct(res[k].margemFinal)))}
       ${row('Resultado s/ Custo Total (%)',      SC.map(k => retStr(res[k].resultFinal, res[k].totalCustos)))}
       ${row('Resultado s/ Exposição Máx. (%)',   SC.map(k => retStr(res[k].resultFinal, Math.abs(res[k].exposicao))))}
       ${section('INDICADORES FINANCEIROS')}

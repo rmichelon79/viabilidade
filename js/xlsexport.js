@@ -30,7 +30,7 @@ export function exportFluxoXLS(state, results) {
     // Resultado operacional
     ['RESULTADO OPERACIONAL', ''],
     ['Resultado Operacional (R$)',  base.resultOp],
-    ['Margem s/ VGV Bruto (%)',     base.margemVGV*100],
+    ['Margem s/ VGV Líq. Permuta (%)', base.margemVGV*100],
     ['Margem s/ Receita Líq. (%)',  base.margemRec*100],
     // Financiamento
     ['FINANCIAMENTO', ''],
@@ -41,7 +41,7 @@ export function exportFluxoXLS(state, results) {
     // Resultado final
     ['RESULTADO FINAL', ''],
     ['Resultado Final (R$)',        base.resultFinal],
-    ['Margem Final s/ VGV (%)',     base.margemFinal*100],
+    ['Margem Final s/ VGV Líq. Permuta (%)', base.margemFinal*100],
     // Indicadores financeiros
     ['INDICADORES FINANCEIROS', ''],
     ['VPL (R$)',                    base.vpl],
